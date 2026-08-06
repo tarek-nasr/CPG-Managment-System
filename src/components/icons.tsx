@@ -55,6 +55,9 @@ export const IconCalendar = (p: SVGProps<SVGSVGElement>) => (
 export const IconChevronDown = (p: SVGProps<SVGSVGElement>) => (
   <Icon {...p}><path d="m6 9 6 6 6-6" /></Icon>
 );
+export const IconArrowRight = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}><path d="M5 12h14M13 6l6 6-6 6" /></Icon>
+);
 export const IconRefresh = (p: SVGProps<SVGSVGElement>) => (
   <Icon {...p}><path d="M23 4v6h-6M1 20v-6h6" /><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4-4.64 4.36A9 9 0 0 1 3.51 15" /></Icon>
 );
