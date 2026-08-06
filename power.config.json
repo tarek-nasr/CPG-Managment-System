@@ -1,0 +1,125 @@
+{
+  "version": "1.0",
+  "appId": "cb96fb32-1ef2-44a0-a510-71f83331da59",
+  "appDisplayName": "CPG",
+  "region": "prod",
+  "appType": "CodeApp",
+  "environmentId": "9ce6fb09-5b63-e9f4-9185-b707b4b3425e",
+  "description": " ",
+  "buildPath": "./dist",
+  "buildEntryPoint": "index.html",
+  "localAppUrl": "http://localhost:3000",
+  "logoPath": "Default",
+  "connectionReferences": {
+    "19edf57c-5be9-48ee-91af-a2dccc1cae7c": {
+      "id": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+      "displayName": "Microsoft Dataverse",
+      "dataSources": [
+        "commondataserviceforapps"
+      ],
+      "dataSets": {}
+    }
+  },
+  "databaseReferences": {
+    "default.cds": {
+      "dataSources": {
+        "cpgs": {
+          "entitySetName": "cpg_cpgs",
+          "logicalName": "cpg_cpg",
+          "isHidden": false
+        },
+        "coes": {
+          "entitySetName": "cpg_coes",
+          "logicalName": "cpg_coe",
+          "isHidden": false
+        },
+        "cpgrequests": {
+          "entitySetName": "cpg_cpgrequests",
+          "logicalName": "cpg_cpgrequest",
+          "isHidden": false
+        },
+        "cpgsuccesscriteriakpis": {
+          "entitySetName": "cpg_cpgsuccesscriteriakpis",
+          "logicalName": "cpg_cpgsuccesscriteriakpi",
+          "isHidden": false
+        },
+        "cpgvisits": {
+          "entitySetName": "cpg_cpgvisits",
+          "logicalName": "cpg_cpgvisit",
+          "isHidden": false
+        },
+        "egy_services": {
+          "entitySetName": "opd_services",
+          "logicalName": "opd_service",
+          "isHidden": false
+        },
+        "icd_10diagnoses": {
+          "entitySetName": "cpg_icd10diagnosises",
+          "logicalName": "cpg_icd10diagnosis",
+          "isHidden": false
+        },
+        "ksaservices": {
+          "entitySetName": "opd_ksaserviceses",
+          "logicalName": "opd_ksaservices",
+          "isHidden": false
+        },
+        "services": {
+          "entitySetName": "cpg_serviceses",
+          "logicalName": "cpg_services",
+          "isHidden": false
+        },
+        "specialties": {
+          "entitySetName": "crd04_specialtieses",
+          "logicalName": "crd04_specialties",
+          "isHidden": false
+        },
+        "subspecialties": {
+          "entitySetName": "cpg_subspecialtieses",
+          "logicalName": "cpg_subspecialties",
+          "isHidden": false
+        },
+        "users": {
+          "entitySetName": "systemusers",
+          "logicalName": "systemuser",
+          "isHidden": false
+        },
+        "cpg_specialties": {
+          "entitySetName": "cpg_cpg_specialtieses",
+          "logicalName": "cpg_cpg_specialties",
+          "isHidden": false
+        },
+        "cpg_icd_10diagnoses": {
+          "entitySetName": "cpg_cpg_icd10diagnosises",
+          "logicalName": "cpg_cpg_icd10diagnosis",
+          "isHidden": false
+        },
+        "cpg_ceos": {
+          "entitySetName": "cpg_cpg_ceos",
+          "logicalName": "cpg_cpg_ceo",
+          "isHidden": false
+        },
+        "cpgrequest_ksaservices": {
+          "entitySetName": "cpg_cpgrequest_ksaserviceses",
+          "logicalName": "cpg_cpgrequest_ksaservices",
+          "isHidden": false
+        },
+        "cpgrequest_icd_10diagnoses": {
+          "entitySetName": "cpg_cpgrequest_icd10diagnosises",
+          "logicalName": "cpg_cpgrequest_icd10diagnosis",
+          "isHidden": false
+        },
+        "cpgrequest_egy_services": {
+          "entitySetName": "cpg_cpgrequest_egyservices",
+          "logicalName": "cpg_cpgrequest_egyservice",
+          "isHidden": false
+        },
+        "coe_cpgrequests": {
+          "entitySetName": "cpg_coe_cpgrequests",
+          "logicalName": "cpg_coe_cpgrequest",
+          "isHidden": false
+        }
+      },
+      "environmentVariableName": ""
+    }
+  }
+}
