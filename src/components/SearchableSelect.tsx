@@ -19,7 +19,7 @@ export function SearchableSelect({ label, options, value, onChange, placeholder,
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return options.slice(0, 30);
-    return options.filter(o => o.label.toLowerCase().includes(q) || o.sublabel?.toLowerCase().includes(q)).slice(0, 30);
+    return options.filter(o => (o.label ?? '').toLowerCase().includes(q) || (o.sublabel ?? '').toLowerCase().includes(q)).slice(0, 30);
   }, [options, query]);
 
   return (

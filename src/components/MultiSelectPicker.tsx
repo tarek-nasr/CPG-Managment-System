@@ -20,7 +20,7 @@ export function MultiSelectPicker({ label, options, selectedIds, onChange, confi
     const q = query.trim().toLowerCase();
     return options
       .filter(o => !selectedIds.includes(o.id))
-      .filter(o => !q || o.label.toLowerCase().includes(q) || o.sublabel?.toLowerCase().includes(q))
+      .filter(o => !q || (o.label ?? '').toLowerCase().includes(q) || (o.sublabel ?? '').toLowerCase().includes(q))
       .slice(0, 30);
   }, [options, selectedIds, query]);
 
