@@ -1,6 +1,11 @@
 import { useMemo, useState } from 'react';
 
-export interface PickerOption { id: string; label: string; sublabel?: string }
+export interface PickerOption {
+  id: string;
+  label: string;
+  sublabel?: string;
+  details?: { title?: string; email?: string; businessUnit?: string };
+}
 
 interface MultiSelectPickerProps {
   label: string;

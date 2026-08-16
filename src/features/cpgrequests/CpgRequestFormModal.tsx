@@ -7,7 +7,7 @@ import { Spinner, ButtonContent } from '../../components/Spinner';
 import {
   Cpg_cpgrequestsModel, Cpg_cpgrequestsService, Crd04_specialtiesesService,
   Cpg_icd10diagnosisesService, Cpg_coesService, Opd_servicesService, Opd_ksaservicesesService,
-  SystemusersService,
+  SystemusersService, MicrosoftDataverseService,
 } from '../../generated';
 import { REGION_EGY, REGION_KSA } from '../cpgs/cpgFormTypes';
 import { cpgRequestEgyServices, cpgRequestKsaServices, cpgRequestIcd10Links, cpgRequestCoeLinks } from '../../lib/junctionService';
@@ -29,9 +29,63 @@ export function CpgRequestFormModal({ initial, onClose, onSaved }: Props) {
   const [coeOptions, setCoeOptions] = useState<PickerOption[]>([]);
   const [serviceOptions, setServiceOptions] = useState<PickerOption[]>([]);
   const [physicianOptions, setPhysicianOptions] = useState<PickerOption[]>([]);
+  const [selectedPhysicianLabel, setSelectedPhysicianLabel] = useState<string | undefined>(undefined);
   const [loadingReference, setLoadingReference] = useState(true);
   const [loadingServices, setLoadingServices] = useState(false);
   const isFirstRegionRun = useRef(true);
+  const physicianSearchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const businessUnitNameCache = useRef<Map<string, string>>(new Map());
+
+  async function resolveBusinessUnitNames(ids: string[]): Promise<Map<string, string>> {
+    const cache = businessUnitNameCache.current;
+    const missing = [...new Set(ids)].filter(id => id && !cache.has(id));
+    if (missing.length > 0) {
+      const filter = missing.map(id => `businessunitid eq ${id}`).join(' or ');
+      try {
+        const res = await MicrosoftDataverseService.ListRecords('businessunits', undefined, undefined, undefined, 'businessunitid,name', filter);
+        for (const item of res.data?.value ?? []) {
+          const id = item.dynamicProperties?.businessunitid as string | undefined;
+          const name = item.dynamicProperties?.name as string | undefined;
+          if (id && name) cache.set(id, name);
+        }
+      } catch (err) {
+        console.error('Failed to resolve business unit names', err);
+      }
+    }
+    return cache;
+  }
+
+  async function toPhysicianOptions(users: { systemuserid: string; fullname?: string; jobtitle?: string; title?: string; internalemailaddress?: string; _businessunitid_value?: string }[]): Promise<PickerOption[]> {
+    const buIds = users.map(u => u._businessunitid_value).filter((id): id is string => !!id);
+    const buNames = await resolveBusinessUnitNames(buIds);
+    return users.filter(u => u.fullname).map(u => {
+      const businessUnit = u._businessunitid_value ? buNames.get(u._businessunitid_value) : undefined;
+      return {
+        id: u.systemuserid,
+        label: u.fullname!,
+        sublabel: businessUnit,
+        details: { title: u.jobtitle || u.title, email: u.internalemailaddress, businessUnit },
+      };
+    });
+  }
+
+  const physicianSelectFields = ['systemuserid', 'fullname', 'jobtitle', 'title', 'internalemailaddress', '_businessunitid_value'];
+
+  function searchPhysicians(query: string) {
+    if (physicianSearchTimer.current) clearTimeout(physicianSearchTimer.current);
+    const q = query.trim();
+    if (!q) return;
+    physicianSearchTimer.current = setTimeout(() => {
+      const escaped = q.replace(/'/g, "''");
+      SystemusersService.getAll({
+        select: physicianSelectFields,
+        filter: `isdisabled eq false and contains(fullname,'${escaped}')`,
+        top: 50,
+      }).then(res => toPhysicianOptions(res.data ?? [])).then(setPhysicianOptions)
+        .catch(err => console.error('Physician search failed', err));
+    }, 300);
+  }
 
   function patch(p: Partial<CpgRequestFormState>) {
     setForm(prev => ({ ...prev, ...p }));
@@ -46,10 +100,19 @@ export function CpgRequestFormModal({ initial, onClose, onSaved }: Props) {
         .then(res => setIcd10Options((res.data ?? []).map(d => ({ id: d.cpg_icd10diagnosisid, label: d.cpg_diagnosisname, sublabel: d.sickleav_icd10code })))),
       Cpg_coesService.getAll({ select: ['cpg_coeid', 'cpg_name'] })
         .then(res => setCoeOptions((res.data ?? []).map(c => ({ id: c.cpg_coeid, label: c.cpg_name })))),
-      SystemusersService.getAll({ select: ['systemuserid', 'fullname'], filter: 'isdisabled eq false', top: 300 })
-        .then(res => setPhysicianOptions((res.data ?? []).filter(u => u.fullname).map(u => ({ id: u.systemuserid, label: u.fullname! })))),
+      SystemusersService.getAll({ select: physicianSelectFields, filter: 'isdisabled eq false', top: 300 })
+        .then(res => toPhysicianOptions(res.data ?? [])).then(setPhysicianOptions)
+        .catch(err => console.error('Failed to load physicians', err)),
     ]).finally(() => setLoadingReference(false));
   }, []);
+
+  // Ensure the currently-selected physician's name is shown even if they aren't among the
+  // default preloaded 300 (large orgs can have far more system users than that).
+  useEffect(() => {
+    if (!initial.physicianId) return;
+    SystemusersService.get(initial.physicianId, { select: ['systemuserid', 'fullname'] })
+      .then(res => setSelectedPhysicianLabel(res.data?.fullname));
+  }, [initial.physicianId]);
 
   useEffect(() => {
     // Skip resetting the selection on the very first run (initial mount when editing an
@@ -130,7 +193,15 @@ export function CpgRequestFormModal({ initial, onClose, onSaved }: Props) {
       ) : (
       <>
       <div className="form-grid-2">
-        <SearchableSelect label="Physician Name" options={physicianOptions} value={form.physicianId} onChange={physicianId => patch({ physicianId })} placeholder="Search physicians…" />
+        <SearchableSelect
+          label="Physician Name"
+          options={physicianOptions}
+          value={form.physicianId}
+          onChange={physicianId => patch({ physicianId })}
+          onQueryChange={searchPhysicians}
+          selectedLabelOverride={selectedPhysicianLabel}
+          placeholder="Search physicians…"
+        />
         <SearchableSelect label="Specialty" options={specialtyOptions} value={form.specialtyId} onChange={specialtyId => patch({ specialtyId })} />
         <PicklistSelect label="Doctor Level" options={Cpg_cpgrequestsModel.Cpg_cpgrequestscpg_doctorlevel} value={form.doctorLevel} onChange={doctorLevel => patch({ doctorLevel })} />
         <PicklistSelect label="Region" options={Cpg_cpgrequestsModel.Cpg_cpgrequestscpg_region} value={form.region} onChange={region => patch({ region })} />
