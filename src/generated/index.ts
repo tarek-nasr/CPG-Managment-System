@@ -4,6 +4,7 @@
  */
 
 // Models
+export * as BusinessunitsModel from './models/BusinessunitsModel';
 export * as CommonModels from './models/CommonModels';
 export * as Cpg_coe_cpgrequestsModel from './models/Cpg_coe_cpgrequestsModel';
 export * as Cpg_coesModel from './models/Cpg_coesModel';
@@ -27,6 +28,7 @@ export * as Opd_servicesModel from './models/Opd_servicesModel';
 export * as SystemusersModel from './models/SystemusersModel';
 
 // Services
+export * from './services/BusinessunitsService';
 export * from './services/Cpg_coe_cpgrequestsService';
 export * from './services/Cpg_coesService';
 export * from './services/Cpg_cpg_ceosService';

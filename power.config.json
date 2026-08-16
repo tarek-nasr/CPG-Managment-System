@@ -117,6 +117,11 @@
           "entitySetName": "cpg_coe_cpgrequests",
           "logicalName": "cpg_coe_cpgrequest",
           "isHidden": false
+        },
+        "businessunits": {
+          "entitySetName": "businessunits",
+          "logicalName": "businessunit",
+          "isHidden": false
         }
       },
       "environmentVariableName": ""

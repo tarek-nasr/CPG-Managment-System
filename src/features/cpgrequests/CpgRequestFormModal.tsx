@@ -7,7 +7,7 @@ import { Spinner, ButtonContent } from '../../components/Spinner';
 import {
   Cpg_cpgrequestsModel, Cpg_cpgrequestsService, Crd04_specialtiesesService,
   Cpg_icd10diagnosisesService, Cpg_coesService, Opd_servicesService, Opd_ksaservicesesService,
-  SystemusersService, MicrosoftDataverseService,
+  SystemusersService, BusinessunitsService,
 } from '../../generated';
 import { REGION_EGY, REGION_KSA } from '../cpgs/cpgFormTypes';
 import { cpgRequestEgyServices, cpgRequestKsaServices, cpgRequestIcd10Links, cpgRequestCoeLinks } from '../../lib/junctionService';
@@ -43,11 +43,9 @@ export function CpgRequestFormModal({ initial, onClose, onSaved }: Props) {
     if (missing.length > 0) {
       const filter = missing.map(id => `businessunitid eq ${id}`).join(' or ');
       try {
-        const res = await MicrosoftDataverseService.ListRecords('businessunits', undefined, undefined, undefined, 'businessunitid,name', filter);
-        for (const item of res.data?.value ?? []) {
-          const id = item.dynamicProperties?.businessunitid as string | undefined;
-          const name = item.dynamicProperties?.name as string | undefined;
-          if (id && name) cache.set(id, name);
+        const res = await BusinessunitsService.getAll({ select: ['businessunitid', 'name'], filter });
+        for (const bu of res.data ?? []) {
+          if (bu.businessunitid && bu.name) cache.set(bu.businessunitid, bu.name);
         }
       } catch (err) {
         console.error('Failed to resolve business unit names', err);

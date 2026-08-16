@@ -5,6 +5,13 @@
  */
 
 export const dataSourcesInfo = {
+  "businessunits": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "businessunitid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
   "commondataserviceforapps": {
     "tableId": "",
     "version": "",
