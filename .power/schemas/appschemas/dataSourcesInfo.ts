@@ -3589,6 +3589,13 @@ export const dataSourcesInfo = {
     "dataSourceType": "Dataverse",
     "apis": {}
   },
+  "cpg_cpgapprovers": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "cpg_cpgapproverid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
   "cpg_cpgrequest_egyservices": {
     "tableId": "",
     "version": "",

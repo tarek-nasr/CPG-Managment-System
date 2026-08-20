@@ -122,6 +122,11 @@
           "entitySetName": "businessunits",
           "logicalName": "businessunit",
           "isHidden": false
+        },
+        "cpgapprovers": {
+          "entitySetName": "cpg_cpgapprovers",
+          "logicalName": "cpg_cpgapprover",
+          "isHidden": false
         }
       },
       "environmentVariableName": ""

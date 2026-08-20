@@ -10,6 +10,22 @@
       "x-ms-dataverse-primary-id": "cpg_cpgid",
       "x-ms-dataverse-primary-name": "cpg_cpgname",
       "properties": {
+        "cpg_cpgapprover": {
+          "type": "string",
+          "title": "CPG Approver",
+          "x-ms-dataverse-attribute": "cpg_cpgapprover",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "cpg_CPGApprover"
+        },
+        "cpg_cpgapprovername": {
+          "type": "string",
+          "title": "cpg_cpgapprovername",
+          "x-ms-dataverse-attribute": "cpg_cpgapprovername",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_CPGApproverName",
+          "x-ms-read-only": true,
+          "maxLength": 850
+        },
         "cpg_cpgid": {
           "type": "string",
           "title": "CPG",

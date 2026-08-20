@@ -51,6 +51,7 @@ export const Cpg_cpgsstatuscode = {
 export type Cpg_cpgsstatuscode = keyof typeof Cpg_cpgsstatuscode;
 
 export interface Cpg_cpgsBase {
+  "cpg_CPGApprover@odata.bind"?: string;
   cpg_cpgid: string;
   cpg_cpgname: string;
   cpg_cpgstatus?: Cpg_cpgscpg_cpgstatus;
@@ -77,6 +78,7 @@ export interface Cpg_cpgsBase {
 }
 
 export interface Cpg_cpgs extends Cpg_cpgsBase {
+  cpg_cpgapprovername?: string;
   cpg_cpgstatusname?: string;
   cpg_diagnosistypename?: string;
   cpg_durationunitname?: string;
@@ -102,6 +104,8 @@ export interface Cpg_cpgs extends Cpg_cpgsBase {
   statecodename?: string;
   statuscodename?: string;
   versionnumber?: number;
+  cpg_cpgapprover?: object;
+  _cpg_cpgapprover_value?: string;
   cpg_specialty?: object;
   _cpg_specialty_value?: string;
   cpg_subspecialty?: object;

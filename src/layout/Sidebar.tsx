@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { IconDashboard, IconClipboard, IconInbox } from '../components/icons';
+import { IconDashboard, IconClipboard, IconInbox, IconUserCheck } from '../components/icons';
 
 export function Sidebar() {
   return (
@@ -13,6 +13,9 @@ export function Sidebar() {
       </NavLink>
       <NavLink to="/cpg-requests" className={({ isActive }) => `sidebar-item${isActive ? ' active' : ''}`}>
         <IconInbox /> <span className="label">CPG Requests</span>
+      </NavLink>
+      <NavLink to="/cpg-approvers" className={({ isActive }) => `sidebar-item${isActive ? ' active' : ''}`}>
+        <IconUserCheck /> <span className="label">CPG Approvers</span>
       </NavLink>
     </nav>
   );

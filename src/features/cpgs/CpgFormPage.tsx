@@ -9,6 +9,7 @@ import { cpgIcd10Links, cpgComprehensiveCare, cpgCoeLinks } from '../../lib/junc
 import { BasicInfoSection } from './sections/BasicInfoSection';
 import { VisitsServicesSection } from './sections/VisitsServicesSection';
 import { SuccessCriteriaSection } from './sections/SuccessCriteriaSection';
+import { SelectApproverModal } from './SelectApproverModal';
 import { emptyCpgForm, nextKey, REGION_EGY, REGION_KSA, CPG_STATUS_DRAFT, CPG_STATUS_IN_APPROVAL, type CpgFormState } from './cpgFormTypes';
 
 export function CpgFormPage() {
@@ -26,6 +27,7 @@ export function CpgFormPage() {
   }));
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
+  const [showApproverModal, setShowApproverModal] = useState(false);
 
   const originalVisitIds = useRef<Set<string>>(new Set());
   const originalServiceIdsByVisit = useRef<Record<string, Set<string>>>({});
@@ -134,7 +136,7 @@ export function CpgFormPage() {
     setForm(prev => ({ ...prev, ...p }));
   }
 
-  async function save(targetStatus: number) {
+  async function save(targetStatus: number, approverId?: string) {
     if (!form.cpgName.trim()) {
       toast('CPG Name is required', undefined, 'alert');
       return;
@@ -155,6 +157,7 @@ export function CpgFormPage() {
         cpg_cpgstatus: targetStatus,
         ...(form.subspecialtyId ? { 'cpg_SubSpecialty@odata.bind': `/cpg_subspecialtieses(${form.subspecialtyId})` } : {}),
         ...(form.specialtyId ? { 'cpg_Specialty@odata.bind': `/crd04_specialtieses(${form.specialtyId})` } : {}),
+        ...(approverId ? { 'cpg_CPGApprover@odata.bind': `/cpg_cpgapprovers(${approverId})` } : {}),
       };
 
       let cpgId = id;
@@ -288,10 +291,21 @@ export function CpgFormPage() {
           <button className="btn btn-outline" disabled={saving} onClick={() => navigate('/')}>Cancel</button>
           <div style={{ display: 'flex', gap: 10 }}>
             <button className="btn btn-outline" disabled={saving} onClick={() => save(CPG_STATUS_DRAFT)}><ButtonContent loading={saving}>Save as Draft</ButtonContent></button>
-            <button className="btn btn-primary" disabled={saving} onClick={() => save(CPG_STATUS_IN_APPROVAL)}><ButtonContent loading={saving}>Submit for Approval</ButtonContent></button>
+            <button className="btn btn-primary" disabled={saving} onClick={() => setShowApproverModal(true)}><ButtonContent loading={saving}>Submit for Approval</ButtonContent></button>
           </div>
         </div>
       </div>
+
+      {showApproverModal && (
+        <SelectApproverModal
+          cpgRegion={form.region}
+          onClose={() => setShowApproverModal(false)}
+          onConfirm={approverId => {
+            setShowApproverModal(false);
+            save(CPG_STATUS_IN_APPROVAL, approverId);
+          }}
+        />
+      )}
     </>
   );
 }
