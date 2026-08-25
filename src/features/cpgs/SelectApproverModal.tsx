@@ -10,11 +10,12 @@ import { pickLabel } from '../../lib/optionLabels';
 
 interface Props {
   cpgRegion?: number;
+  cpgSpecialty?: string;
   onClose: () => void;
   onConfirm: (approverId: string) => void;
 }
 
-export function SelectApproverModal({ cpgRegion, onClose, onConfirm }: Props) {
+export function SelectApproverModal({ cpgRegion, cpgSpecialty, onClose, onConfirm }: Props) {
   const { toast } = useToast();
   const [mode, setMode] = useState<'select' | 'create'>('select');
   const [loadingReference, setLoadingReference] = useState(true);
@@ -86,6 +87,13 @@ export function SelectApproverModal({ cpgRegion, onClose, onConfirm }: Props) {
         specialtyName: a._cpg_specialty_value ? specialtyMap.get(a._cpg_specialty_value) : undefined,
         regionName: pickLabel(Cpg_cpgapproversModel.Cpg_cpgapproverscpg_region, a.cpg_region),
       }])));
+
+      // Pre-select the approver matching the CPG's region + specialty, if one exists.
+      // The dropdown stays editable so the user can still pick a different approver.
+      if (cpgRegion !== undefined && cpgSpecialty) {
+        const match = approvers.find(a => a.cpg_region === cpgRegion && a._cpg_specialty_value === cpgSpecialty);
+        if (match) setSelectedApproverId(match.cpg_cpgapproverid);
+      }
     })()
       .catch(err => console.error('Failed to load approver reference data', err))
       .finally(() => setLoadingReference(false));

@@ -312,6 +312,7 @@ export function CpgFormPage() {
       {showApproverModal && (
         <SelectApproverModal
           cpgRegion={form.region}
+          cpgSpecialty={form.specialtyId}
           onClose={() => setShowApproverModal(false)}
           onConfirm={approverId => {
             setShowApproverModal(false);
