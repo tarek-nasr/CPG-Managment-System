@@ -38,7 +38,11 @@ export function SelectApproverModal({ cpgRegion, onClose, onConfirm }: Props) {
     setLoadingReference(true);
     (async () => {
       const [specialtiesRes, usersRes, approversRes] = await Promise.all([
-        Crd04_specialtiesesService.getAll({ select: ['crd04_specialtiesid', 'crd04_title'] }),
+        Crd04_specialtiesesService.getAll({
+          select: ['crd04_specialtiesid', 'crd04_title'],
+          filter: "Microsoft.Dynamics.CRM.ContainValues(PropertyName='cr18c_tag',PropertyValues=['129990002'])",
+          orderBy: ['crd04_title asc'],
+        }),
         SystemusersService.getAll({ select: ['systemuserid', 'fullname'], filter: 'isdisabled eq false', top: 300 }),
         // NOTE: the "*name" companion fields (cpg_regionname, cpg_approvernamename, ...) cannot be
         // selected in this environment — the request throws. Select raw values/lookup ids instead

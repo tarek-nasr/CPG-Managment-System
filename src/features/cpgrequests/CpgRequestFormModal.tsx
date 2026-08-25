@@ -92,7 +92,11 @@ export function CpgRequestFormModal({ initial, onClose, onSaved }: Props) {
   useEffect(() => {
     setLoadingReference(true);
     Promise.all([
-      Crd04_specialtiesesService.getAll({ select: ['crd04_specialtiesid', 'crd04_title'] })
+      Crd04_specialtiesesService.getAll({
+        select: ['crd04_specialtiesid', 'crd04_title'],
+        filter: "Microsoft.Dynamics.CRM.ContainValues(PropertyName='cr18c_tag',PropertyValues=['129990002'])",
+        orderBy: ['crd04_title asc'],
+      })
         .then(res => setSpecialtyOptions((res.data ?? []).map(s => ({ id: s.crd04_specialtiesid, label: s.crd04_title })))),
       Cpg_icd10diagnosisesService.getAll({ select: ['cpg_icd10diagnosisid', 'cpg_diagnosisname', 'sickleav_icd10code'] })
         .then(res => setIcd10Options((res.data ?? []).map(d => ({ id: d.cpg_icd10diagnosisid, label: d.cpg_diagnosisname, sublabel: d.sickleav_icd10code })))),

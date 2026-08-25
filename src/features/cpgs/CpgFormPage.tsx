@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
-  Cpg_cpgsService, Cpg_cpgvisitsService, Cpg_servicesesService, Cpg_cpgsuccesscriteriakpisService,
+  Cpg_cpgsService, Cpg_cpgvisitsService, Cpg_servicesesService, Cpg_cpgsuccesscriteriakpisService, Cpg_cpgsModel,
 } from '../../generated';
 import { useToast } from '../../lib/toast';
+import { pickLabel } from '../../lib/optionLabels';
 import { Spinner, ButtonContent } from '../../components/Spinner';
 import { cpgIcd10Links, cpgComprehensiveCare, cpgCoeLinks } from '../../lib/junctionService';
 import { BasicInfoSection } from './sections/BasicInfoSection';
 import { VisitsServicesSection } from './sections/VisitsServicesSection';
 import { SuccessCriteriaSection } from './sections/SuccessCriteriaSection';
 import { SelectApproverModal } from './SelectApproverModal';
-import { emptyCpgForm, nextKey, REGION_EGY, REGION_KSA, CPG_STATUS_DRAFT, CPG_STATUS_IN_APPROVAL, type CpgFormState } from './cpgFormTypes';
+import { emptyCpgForm, nextKey, REGION_EGY, REGION_KSA, CPG_STATUS_DRAFT, CPG_STATUS_IN_APPROVAL, CPG_STATUS_APPROVED, type CpgFormState } from './cpgFormTypes';
 
 export function CpgFormPage() {
   const { id } = useParams();
@@ -99,6 +100,7 @@ export function CpgFormPage() {
 
       if (cancelled) return;
       setForm({
+        cpgStatus: cpg.cpg_cpgstatus,
         region: cpg.cpg_region,
         cpgName: cpg.cpg_cpgname,
         visitClassification: cpg.cpg_visitclassification ?? [],
@@ -272,6 +274,8 @@ export function CpgFormPage() {
     return <div className="loading-row"><Spinner inline /> Loading CPG…</div>;
   }
 
+  const isLocked = isEdit && (form.cpgStatus === CPG_STATUS_IN_APPROVAL || form.cpgStatus === CPG_STATUS_APPROVED);
+
   return (
     <>
       <div className="page-header">
@@ -281,18 +285,27 @@ export function CpgFormPage() {
         </div>
       </div>
       <div className="page-body">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <BasicInfoSection value={form} onChange={patch} />
-          <VisitsServicesSection value={form} onChange={patch} />
-          <SuccessCriteriaSection value={form} onChange={patch} />
-        </div>
+        {isLocked && (
+          <div className="hint-box warn" style={{ marginBottom: 18 }}>
+            This CPG is {pickLabel(Cpg_cpgsModel.Cpg_cpgscpg_cpgstatus, form.cpgStatus)} and can no longer be edited.
+          </div>
+        )}
+        <fieldset disabled={isLocked} style={{ border: 0, margin: 0, padding: 0 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <BasicInfoSection value={form} onChange={patch} />
+            <VisitsServicesSection value={form} onChange={patch} />
+            <SuccessCriteriaSection value={form} onChange={patch} />
+          </div>
+        </fieldset>
 
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 18 }}>
-          <button className="btn btn-outline" disabled={saving} onClick={() => navigate('/')}>Cancel</button>
-          <div style={{ display: 'flex', gap: 10 }}>
-            <button className="btn btn-outline" disabled={saving} onClick={() => save(CPG_STATUS_DRAFT)}><ButtonContent loading={saving}>Save as Draft</ButtonContent></button>
-            <button className="btn btn-primary" disabled={saving} onClick={() => setShowApproverModal(true)}><ButtonContent loading={saving}>Submit for Approval</ButtonContent></button>
-          </div>
+          <button className="btn btn-outline" disabled={saving} onClick={() => navigate('/')}>{isLocked ? 'Back' : 'Cancel'}</button>
+          {!isLocked && (
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button className="btn btn-outline" disabled={saving} onClick={() => save(CPG_STATUS_DRAFT)}><ButtonContent loading={saving}>Save as Draft</ButtonContent></button>
+              <button className="btn btn-primary" disabled={saving} onClick={() => setShowApproverModal(true)}><ButtonContent loading={saving}>Submit for Approval</ButtonContent></button>
+            </div>
+          )}
         </div>
       </div>
 

@@ -29,7 +29,11 @@ export function CpgApproverFormPage() {
 
   useEffect(() => {
     Promise.all([
-      Crd04_specialtiesesService.getAll({ select: ['crd04_specialtiesid', 'crd04_title'] })
+      Crd04_specialtiesesService.getAll({
+        select: ['crd04_specialtiesid', 'crd04_title'],
+        filter: "Microsoft.Dynamics.CRM.ContainValues(PropertyName='cr18c_tag',PropertyValues=['129990002'])",
+        orderBy: ['crd04_title asc'],
+      })
         .then(res => setSpecialtyOptions((res.data ?? []).map(s => ({ id: s.crd04_specialtiesid, label: s.crd04_title })))),
       SystemusersService.getAll({ select: ['systemuserid', 'fullname'], filter: 'isdisabled eq false', top: 300 })
         .then(res => setUserOptions((res.data ?? []).filter(u => u.fullname).map(u => ({ id: u.systemuserid, label: u.fullname! })))),

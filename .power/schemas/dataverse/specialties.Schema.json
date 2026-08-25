@@ -29,16 +29,19 @@
             "Medical Audit Notes",
             "OR Pricing ANC",
             "OR Pricing AMH",
-            "Strategy Formulation"
+            "Strategy Formulation",
+            "Default"
           ],
           "x-ms-enum-values": [
             989230000,
             769380001,
             989230001,
             129990001,
-            989230002
+            989230002,
+            129990002
           ],
           "Color": [
+            null,
             null,
             null,
             null,

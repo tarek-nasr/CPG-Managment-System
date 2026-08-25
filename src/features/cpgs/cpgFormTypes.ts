@@ -33,6 +33,7 @@ export interface KpiFormState {
 }
 
 export interface CpgFormState {
+  cpgStatus?: number;
   region?: number;
   cpgName: string;
   visitClassification: number[];

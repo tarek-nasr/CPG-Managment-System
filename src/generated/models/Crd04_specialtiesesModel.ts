@@ -7,7 +7,8 @@ export const Crd04_specialtiesescr18c_tag = {
   769380001: 'Medical Audit Notes',
   989230001: 'OR Pricing ANC',
   129990001: 'OR Pricing AMH',
-  989230002: 'Strategy Formulation'
+  989230002: 'Strategy Formulation',
+  129990002: 'Default'
 } as const;
 export type Crd04_specialtiesescr18c_tag = keyof typeof Crd04_specialtiesescr18c_tag;
 export const Crd04_specialtiesesstatecode = {
