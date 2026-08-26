@@ -7,6 +7,7 @@ import { useToast } from '../../lib/toast';
 import { IconEdit, IconPlus, IconSearch, IconRefresh } from '../../components/icons';
 import { LoadingRow, ButtonContent } from '../../components/Spinner';
 import { ConfirmDialog } from '../../components/Modal';
+import { Pagination } from '../../components/Pagination';
 
 interface ApproverRow extends Cpg_cpgapprovers {
   approverName?: string;
@@ -14,12 +15,17 @@ interface ApproverRow extends Cpg_cpgapprovers {
   specialtyName?: string;
 }
 
+const DEFAULT_PAGE_SIZE = 25;
+const PAGE_SIZE_OPTIONS = [25, 50, 100];
+
 export function CpgApproverListPage() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [rows, setRows] = useState<ApproverRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [toggleTarget, setToggleTarget] = useState<ApproverRow | null>(null);
   const [toggling, setToggling] = useState(false);
 
@@ -27,8 +33,8 @@ export function CpgApproverListPage() {
     setLoading(true);
     try {
       const res = await Cpg_cpgapproversService.getAll({
-        select: ['cpg_cpgapproverid', 'cpg_name', 'cpg_region', 'statecode', '_cpg_approvername_value', '_cpg_delegate_value', '_cpg_specialty_value'],
-        orderBy: ['cpg_name asc'],
+        select: ['cpg_cpgapproverid', 'cpg_name', 'cpg_region', 'statecode', '_cpg_approvername_value', '_cpg_delegate_value', '_cpg_specialty_value', 'createdon'],
+        orderBy: ['createdon desc'],
         top: 500,
       });
       if (!res.success) {
@@ -76,6 +82,18 @@ export function CpgApproverListPage() {
       (r.specialtyName ?? '').toLowerCase().includes(q));
   }, [rows, search]);
 
+  const pageRows = useMemo(() => filteredRows.slice((page - 1) * pageSize, page * pageSize), [filteredRows, page, pageSize]);
+
+  function handleSearchChange(value: string) {
+    setSearch(value);
+    setPage(1);
+  }
+
+  function changePageSize(newSize: number) {
+    setPageSize(newSize);
+    setPage(1);
+  }
+
   async function confirmToggle() {
     if (!toggleTarget) return;
     const activating = toggleTarget.statecode === 1;
@@ -112,12 +130,12 @@ export function CpgApproverListPage() {
           <div className="filter-field filter-search">
             <label>Search (Name / Approver / Delegate / Specialty)</label>
             <div className="select-wrap">
-              <input className="field-input" placeholder="Search…" value={search} onChange={e => setSearch(e.target.value)} />
+              <input className="field-input" placeholder="Search…" value={search} onChange={e => handleSearchChange(e.target.value)} />
             </div>
           </div>
           <div className="filter-actions">
             <button className="btn btn-primary btn-filter" disabled={loading} onClick={() => load()}><ButtonContent loading={loading}><IconSearch /> Refresh</ButtonContent></button>
-            <button className="btn btn-outline btn-filter" disabled={loading} onClick={() => setSearch('')}><IconRefresh /> Reset</button>
+            <button className="btn btn-outline btn-filter" disabled={loading} onClick={() => handleSearchChange('')}><IconRefresh /> Reset</button>
           </div>
         </div>
 
@@ -145,7 +163,7 @@ export function CpgApproverListPage() {
                     </div>
                   </td></tr>
                 )}
-                {!loading && filteredRows.map(row => (
+                {!loading && pageRows.map(row => (
                   <tr key={row.cpg_cpgapproverid}>
                     <td style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{row.cpg_name}</td>
                     <td>{row.approverName ?? '—'}</td>
@@ -167,6 +185,17 @@ export function CpgApproverListPage() {
             </table>
           </div>
         </div>
+
+        <Pagination
+          page={page}
+          pageSize={pageSize}
+          totalCount={filteredRows.length}
+          rowCount={pageRows.length}
+          onPageChange={setPage}
+          pageSizeOptions={PAGE_SIZE_OPTIONS}
+          onPageSizeChange={changePageSize}
+          disabled={loading}
+        />
       </div>
 
       {toggleTarget && (

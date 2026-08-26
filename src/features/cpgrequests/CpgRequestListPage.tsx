@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Cpg_cpgrequestsService, Cpg_cpgrequestsModel, Crd04_specialtiesesService } from '../../generated';
 import type { Cpg_cpgrequests } from '../../generated/models/Cpg_cpgrequestsModel';
 import { combineFilters, containsFilter, dateRangeFilter, formatDate, todayISODate } from '../../lib/dataverseHelpers';
@@ -6,6 +6,8 @@ import { pickLabel } from '../../lib/optionLabels';
 import { useToast } from '../../lib/toast';
 import { IconEdit, IconEye, IconPlus, IconSearch, IconRefresh } from '../../components/icons';
 import { LoadingRow, ButtonContent, Spinner } from '../../components/Spinner';
+import { SearchableSelect } from '../../components/SearchableSelect';
+import { Pagination } from '../../components/Pagination';
 import { CpgRequestFormModal } from './CpgRequestFormModal';
 import { CpgRequestReviewModal } from './CpgRequestReviewModal';
 import { emptyCpgRequestForm, type CpgRequestFormState } from './cpgRequestFormTypes';
@@ -20,11 +22,15 @@ const STATUS_BADGE: Record<string, string> = {
   Rejected: 'b-rejected',
 };
 
+const DEFAULT_PAGE_SIZE = 25;
+const PAGE_SIZE_OPTIONS = [25, 50, 100];
+
 export function CpgRequestListPage() {
   const { toast } = useToast();
   const [rows, setRows] = useState<Cpg_cpgrequests[]>([]);
   const [loading, setLoading] = useState(true);
   const [specialties, setSpecialties] = useState<{ id: string; label: string }[]>([]);
+  const [specialtyFilterOptions, setSpecialtyFilterOptions] = useState<{ id: string; label: string }[]>([]);
 
   const [search, setSearch] = useState('');
   const [specialty, setSpecialty] = useState('');
@@ -32,6 +38,14 @@ export function CpgRequestListPage() {
   const [doctorLevel, setDoctorLevel] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [totalCount, setTotalCount] = useState<number | undefined>(undefined);
+  const [hasNextPage, setHasNextPage] = useState(false);
+  // Dataverse Web API has no $skip support — paging is a forward-only cursor. This stack
+  // holds the skipToken needed to fetch each page: skipTokens[i] fetches page i+1.
+  const skipTokensRef = useRef<(string | undefined)[]>([undefined]);
+  const requestSeq = useRef(0);
 
   const [formState, setFormState] = useState<CpgRequestFormState | null>(null);
   const [reviewId, setReviewId] = useState<string | null>(null);
@@ -41,9 +55,19 @@ export function CpgRequestListPage() {
     Crd04_specialtiesesService.getAll({ select: ['crd04_specialtiesid', 'crd04_title'] }).then(res => {
       setSpecialties((res.data ?? []).map(s => ({ id: s.crd04_specialtiesid, label: s.crd04_title })));
     });
+    Crd04_specialtiesesService.getAll({
+      select: ['crd04_specialtiesid', 'crd04_title'],
+      filter: "Microsoft.Dynamics.CRM.ContainValues(PropertyName='cr18c_tag',PropertyValues=['129990002'])",
+      orderBy: ['crd04_title asc'],
+    }).then(res => {
+      setSpecialtyFilterOptions((res.data ?? []).map(s => ({ id: s.crd04_specialtiesid, label: s.crd04_title })));
+    });
   }, []);
 
-  async function load(overrides?: { search?: string; specialty?: string; status?: string; doctorLevel?: string; from?: string; to?: string }) {
+  async function load(overrides?: {
+    search?: string; specialty?: string; status?: string; doctorLevel?: string; from?: string; to?: string;
+    page?: number; pageSize?: number;
+  }) {
     const f = {
       search: overrides?.search ?? search,
       specialty: overrides?.specialty ?? specialty,
@@ -51,7 +75,10 @@ export function CpgRequestListPage() {
       doctorLevel: overrides?.doctorLevel ?? doctorLevel,
       from: overrides?.from ?? from,
       to: overrides?.to ?? to,
+      page: overrides?.page ?? page,
+      pageSize: overrides?.pageSize ?? pageSize,
     };
+    const seq = ++requestSeq.current;
     setLoading(true);
     try {
       const filter = combineFilters([
@@ -69,20 +96,51 @@ export function CpgRequestListPage() {
         ],
         filter,
         orderBy: ['createdon desc'],
-        top: 200,
+        maxPageSize: f.pageSize,
+        skipToken: skipTokensRef.current[f.page - 1],
+        count: true,
       });
+      // Discard this response if a newer filter change has already superseded it,
+      // so a slow request can't clobber the table with stale results after a faster one lands.
+      if (seq !== requestSeq.current) return;
       setRows(res.data ?? []);
+      setTotalCount(res.count);
+      setHasNextPage(!!res.skipToken);
+      skipTokensRef.current[f.page] = res.skipToken;
       if (!res.success) toast('Failed to load CPG Requests', res.error?.message, 'alert');
     } finally {
-      setLoading(false);
+      if (seq === requestSeq.current) setLoading(false);
     }
   }
 
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [specialty, status, doctorLevel, from, to]);
+  useEffect(() => {
+    const timer = setTimeout(() => { skipTokensRef.current = [undefined]; setPage(1); load({ page: 1 }); }, 300);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [specialty, status, doctorLevel, from, to]);
+
+  function goToPage(newPage: number) {
+    setPage(newPage);
+    load({ page: newPage });
+  }
+
+  function changePageSize(newSize: number) {
+    skipTokensRef.current = [undefined];
+    setPageSize(newSize);
+    setPage(1);
+    load({ page: 1, pageSize: newSize });
+  }
+
+  function applySearch() {
+    skipTokensRef.current = [undefined];
+    setPage(1);
+    load({ page: 1 });
+  }
 
   function resetFilters() {
-    setSearch(''); setSpecialty(''); setStatus(''); setDoctorLevel(''); setFrom(''); setTo('');
-    load({ search: '', specialty: '', status: '', doctorLevel: '', from: '', to: '' });
+    setSearch(''); setSpecialty(''); setStatus(''); setDoctorLevel(''); setFrom(''); setTo(''); setPage(1);
+    skipTokensRef.current = [undefined];
+    load({ search: '', specialty: '', status: '', doctorLevel: '', from: '', to: '', page: 1 });
   }
 
   async function openEdit(row: Cpg_cpgrequests) {
@@ -129,14 +187,16 @@ export function CpgRequestListPage() {
             <label>Search (ICD-10 Code Diagnosis)</label>
             <input className="field-input" placeholder="Search…" value={search}
               onChange={e => setSearch(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') load(); }} />
+              onKeyDown={e => { if (e.key === 'Enter') applySearch(); }} />
           </div>
           <div className="filter-field">
             <label>Specialty</label>
-            <select className="field-select" value={specialty} onChange={e => setSpecialty(e.target.value)}>
-              <option value="">All</option>
-              {specialties.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
-            </select>
+            <SearchableSelect
+              options={specialtyFilterOptions}
+              value={specialty || undefined}
+              onChange={id => setSpecialty(id ?? '')}
+              placeholder="All specialties…"
+            />
           </div>
           <div className="filter-field">
             <label>Request Status</label>
@@ -180,7 +240,7 @@ export function CpgRequestListPage() {
             />
           </div>
           <div className="filter-actions">
-            <button className="btn btn-primary btn-filter" disabled={loading} onClick={() => load()}><ButtonContent loading={loading}><IconSearch /> Apply</ButtonContent></button>
+            <button className="btn btn-primary btn-filter" disabled={loading} onClick={applySearch}><ButtonContent loading={loading}><IconSearch /> Apply</ButtonContent></button>
             <button className="btn btn-outline btn-filter" disabled={loading} onClick={resetFilters}><IconRefresh /> Reset</button>
           </div>
         </div>
@@ -235,6 +295,18 @@ export function CpgRequestListPage() {
             </table>
           </div>
         </div>
+
+        <Pagination
+          page={page}
+          pageSize={pageSize}
+          totalCount={totalCount}
+          rowCount={rows.length}
+          hasNextPage={hasNextPage}
+          onPageChange={goToPage}
+          pageSizeOptions={PAGE_SIZE_OPTIONS}
+          onPageSizeChange={changePageSize}
+          disabled={loading}
+        />
       </div>
 
       {formState && (

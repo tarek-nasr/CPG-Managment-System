@@ -298,7 +298,7 @@ export function CpgFormPage() {
           </div>
         </fieldset>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 18 }}>
+        <div className="page-form-footer">
           <button className="btn btn-outline" disabled={saving} onClick={() => navigate('/')}>{isLocked ? 'Back' : 'Cancel'}</button>
           {!isLocked && (
             <div style={{ display: 'flex', gap: 10 }}>

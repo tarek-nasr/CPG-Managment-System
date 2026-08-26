@@ -1,11 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Cpg_cpgsService, Cpg_cpgsModel, Cpg_cpgrequestsService, Cpg_cpgrequestsModel, Crd04_specialtiesesService } from '../../generated';
+import {
+  Cpg_cpgsService, Cpg_cpgsModel, Cpg_cpgrequestsService, Cpg_cpgrequestsModel,
+  Crd04_specialtiesesService, SystemusersService,
+} from '../../generated';
 import type { Cpg_cpgs } from '../../generated/models/Cpg_cpgsModel';
 import type { Cpg_cpgrequests } from '../../generated/models/Cpg_cpgrequestsModel';
-import { formatDate } from '../../lib/dataverseHelpers';
+import { combineFilters, containsFilter, dateRangeFilter, formatDate, todayISODate } from '../../lib/dataverseHelpers';
 import { pickLabel } from '../../lib/optionLabels';
-import { IconArrowRight } from '../../components/icons';
+import { IconArrowRight, IconSearch, IconRefresh } from '../../components/icons';
+import { ButtonContent } from '../../components/Spinner';
+import { MultiSelectPicker } from '../../components/MultiSelectPicker';
 
 const STATUS_BADGE: Record<string, string> = {
   Draft: 'b-draft',
@@ -40,6 +45,11 @@ function buildBreakdown<T>(rows: T[], order: string[], getLabel: (row: T) => str
   });
 }
 
+function anyOfFilter(field: string, values: string[]): string | undefined {
+  if (values.length === 0) return undefined;
+  return values.map(v => `${field} eq ${v}`).join(' or ');
+}
+
 function BarList({ items }: { items: Breakdown[] }) {
   return (
     <>
@@ -59,30 +69,93 @@ function BarList({ items }: { items: Breakdown[] }) {
 export function DashboardPage() {
   const navigate = useNavigate();
   const [cpgs, setCpgs] = useState<Cpg_cpgs[] | null>(null);
+  const [cpgsLoading, setCpgsLoading] = useState(true);
   const [requests, setRequests] = useState<Cpg_cpgrequests[] | null>(null);
   const [specialties, setSpecialties] = useState<{ id: string; label: string }[]>([]);
+  const [specialtyFilterOptions, setSpecialtyFilterOptions] = useState<{ id: string; label: string }[]>([]);
+  const [approvers, setApprovers] = useState<{ id: string; label: string }[]>([]);
+
+  const [search, setSearch] = useState('');
+  const [specialty, setSpecialty] = useState<string[]>([]);
+  const [status, setStatus] = useState<string[]>([]);
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [approvedBy, setApprovedBy] = useState<string[]>([]);
+  const [approvalFrom, setApprovalFrom] = useState('');
+  const [approvalTo, setApprovalTo] = useState('');
+  const requestSeq = useRef(0);
+
+  const statusOptions = Object.entries(Cpg_cpgsModel.Cpg_cpgscpg_cpgstatus).map(([code, label]) => ({ id: code, label }));
 
   useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      const [cpgRes, reqRes, specRes] = await Promise.all([
-        Cpg_cpgsService.getAll({ select: ['cpg_cpgid', 'cpg_cpgstatus', 'cpg_region', '_cpg_specialty_value', 'cpg_linkedtocoe', 'createdon'] }),
-        Cpg_cpgrequestsService.getAll({
-          select: ['cpg_cpgrequestid', 'cpg_name', 'cpg_requeststatus', 'cpg_region', '_cpg_specialty_value', 'createdon'],
-          orderBy: ['createdon desc'],
-        }),
-        Crd04_specialtiesesService.getAll({ select: ['crd04_specialtiesid', 'crd04_title'] }),
-      ]);
-      if (cancelled) return;
-      setCpgs(cpgRes.data ?? []);
-      setRequests(reqRes.data ?? []);
-      setSpecialties((specRes.data ?? []).map(s => ({ id: s.crd04_specialtiesid, label: s.crd04_title })));
-    }
-    load();
-    return () => { cancelled = true; };
+    Crd04_specialtiesesService.getAll({ select: ['crd04_specialtiesid', 'crd04_title'] }).then(res => {
+      setSpecialties((res.data ?? []).map(s => ({ id: s.crd04_specialtiesid, label: s.crd04_title })));
+    });
+    Crd04_specialtiesesService.getAll({
+      select: ['crd04_specialtiesid', 'crd04_title'],
+      filter: "Microsoft.Dynamics.CRM.ContainValues(PropertyName='cr18c_tag',PropertyValues=['129990002'])",
+      orderBy: ['crd04_title asc'],
+    }).then(res => {
+      setSpecialtyFilterOptions((res.data ?? []).map(s => ({ id: s.crd04_specialtiesid, label: s.crd04_title })));
+    });
+    SystemusersService.getAll({ select: ['systemuserid', 'fullname'], filter: 'isdisabled eq false', top: 300 }).then(res => {
+      setApprovers((res.data ?? []).filter(u => u.fullname).map(u => ({ id: u.systemuserid, label: u.fullname! })));
+    });
+    Cpg_cpgrequestsService.getAll({
+      select: ['cpg_cpgrequestid', 'cpg_name', 'cpg_requeststatus', 'cpg_region', '_cpg_specialty_value', 'createdon'],
+      orderBy: ['createdon desc'],
+    }).then(res => setRequests(res.data ?? []));
   }, []);
 
-  const loading = cpgs === null || requests === null;
+  async function loadCpgs(overrides?: {
+    search?: string; specialty?: string[]; status?: string[]; from?: string; to?: string;
+    approvedBy?: string[]; approvalFrom?: string; approvalTo?: string;
+  }) {
+    const f = {
+      search: overrides?.search ?? search,
+      specialty: overrides?.specialty ?? specialty,
+      status: overrides?.status ?? status,
+      from: overrides?.from ?? from,
+      to: overrides?.to ?? to,
+      approvedBy: overrides?.approvedBy ?? approvedBy,
+      approvalFrom: overrides?.approvalFrom ?? approvalFrom,
+      approvalTo: overrides?.approvalTo ?? approvalTo,
+    };
+    const seq = ++requestSeq.current;
+    setCpgsLoading(true);
+    try {
+      const filter = combineFilters([
+        f.search && containsFilter('cpg_cpgname', f.search),
+        anyOfFilter('_cpg_specialty_value', f.specialty),
+        anyOfFilter('cpg_cpgstatus', f.status),
+        anyOfFilter('_cpg_approvedby_value', f.approvedBy),
+        ...dateRangeFilter('createdon', f.from, f.to),
+        ...dateRangeFilter('cpg_approvaldate', f.approvalFrom, f.approvalTo),
+      ]);
+      const res = await Cpg_cpgsService.getAll({
+        select: ['cpg_cpgid', 'cpg_cpgstatus', 'cpg_region', '_cpg_specialty_value', 'cpg_linkedtocoe', 'createdon'],
+        filter,
+      });
+      if (seq !== requestSeq.current) return;
+      setCpgs(res.data ?? []);
+    } finally {
+      if (seq === requestSeq.current) setCpgsLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    const timer = setTimeout(() => loadCpgs(), 300);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [specialty, status, from, to, approvedBy, approvalFrom, approvalTo]);
+
+  function resetFilters() {
+    setSearch(''); setSpecialty([]); setStatus([]); setFrom(''); setTo('');
+    setApprovedBy([]); setApprovalFrom(''); setApprovalTo('');
+    loadCpgs({ search: '', specialty: [], status: [], from: '', to: '', approvedBy: [], approvalFrom: '', approvalTo: '' });
+  }
+
+  const loading = cpgsLoading || requests === null;
   const cpgList = cpgs ?? [];
   const reqList = requests ?? [];
 
@@ -124,6 +197,100 @@ export function DashboardPage() {
         </div>
       </div>
       <div className="page-body">
+        <div className="filter-bar">
+          <div className="filter-field filter-search">
+            <label>Search (CPG Name)</label>
+            <input className="field-input" placeholder="Search…" value={search}
+              onChange={e => setSearch(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') loadCpgs(); }} />
+          </div>
+          <div className="filter-field">
+            <label>Specialty</label>
+            <MultiSelectPicker
+              options={specialtyFilterOptions}
+              selectedIds={specialty}
+              onChange={setSpecialty}
+              placeholder="All specialties…"
+            />
+          </div>
+          <div className="filter-field">
+            <label>CPG Status</label>
+            <MultiSelectPicker
+              options={statusOptions}
+              selectedIds={status}
+              onChange={setStatus}
+              placeholder="All statuses…"
+            />
+          </div>
+          <div className="filter-field">
+            <label>Created From</label>
+            <input
+              type="date"
+              className="field-input"
+              value={from}
+              max={todayISODate()}
+              onChange={e => {
+                const newFrom = e.target.value;
+                setFrom(newFrom);
+                if (to && newFrom && to < newFrom) setTo('');
+              }}
+            />
+          </div>
+          <div className="filter-field">
+            <label>Created To</label>
+            <input
+              type="date"
+              className="field-input"
+              value={to}
+              min={from || undefined}
+              max={todayISODate()}
+              disabled={!from}
+              placeholder={!from ? 'Select Created From first' : undefined}
+              onChange={e => setTo(e.target.value)}
+            />
+          </div>
+          <div className="filter-field">
+            <label>Approved By</label>
+            <MultiSelectPicker
+              options={approvers}
+              selectedIds={approvedBy}
+              onChange={setApprovedBy}
+              placeholder="All approvers…"
+            />
+          </div>
+          <div className="filter-field">
+            <label>Approval Date From</label>
+            <input
+              type="date"
+              className="field-input"
+              value={approvalFrom}
+              max={todayISODate()}
+              onChange={e => {
+                const newFrom = e.target.value;
+                setApprovalFrom(newFrom);
+                if (approvalTo && newFrom && approvalTo < newFrom) setApprovalTo('');
+              }}
+            />
+          </div>
+          <div className="filter-field">
+            <label>Approval Date To</label>
+            <input
+              type="date"
+              className="field-input"
+              value={approvalTo}
+              min={approvalFrom || undefined}
+              max={todayISODate()}
+              disabled={!approvalFrom}
+              placeholder={!approvalFrom ? 'Select Approval Date From first' : undefined}
+              onChange={e => setApprovalTo(e.target.value)}
+            />
+          </div>
+          <div className="filter-actions">
+            <button className="btn btn-primary btn-filter" disabled={cpgsLoading} onClick={() => loadCpgs()}><ButtonContent loading={cpgsLoading}><IconSearch /> Apply</ButtonContent></button>
+            <button className="btn btn-outline btn-filter" disabled={cpgsLoading} onClick={resetFilters}><IconRefresh /> Reset</button>
+          </div>
+        </div>
+
         <div className="stat-row-6">
           <div className="stat-card sc-gold">
             <div className="stat-lbl">Total CPGs</div>

@@ -51,6 +51,8 @@ export const Cpg_cpgsstatuscode = {
 export type Cpg_cpgsstatuscode = keyof typeof Cpg_cpgsstatuscode;
 
 export interface Cpg_cpgsBase {
+  cpg_approvaldate?: string;
+  "cpg_ApprovedBy@odata.bind"?: string;
   "cpg_CPGApprover@odata.bind"?: string;
   cpg_cpgid: string;
   cpg_cpgname: string;
@@ -64,6 +66,7 @@ export interface Cpg_cpgsBase {
   cpg_objectivetype?: Cpg_cpgscpg_objectivetype;
   cpg_referralrules?: string;
   cpg_region?: Cpg_cpgscpg_region;
+  cpg_rejectionjustification?: string;
   "cpg_Specialty@odata.bind"?: string;
   "cpg_SubSpecialty@odata.bind"?: string;
   cpg_visitclassification?: Cpg_cpgscpg_visitclassification[];
@@ -78,6 +81,8 @@ export interface Cpg_cpgsBase {
 }
 
 export interface Cpg_cpgs extends Cpg_cpgsBase {
+  cpg_approvedbyname?: string;
+  cpg_approvedbyyominame?: string;
   cpg_cpgapprovername?: string;
   cpg_cpgstatusname?: string;
   cpg_diagnosistypename?: string;
@@ -104,6 +109,8 @@ export interface Cpg_cpgs extends Cpg_cpgsBase {
   statecodename?: string;
   statuscodename?: string;
   versionnumber?: number;
+  cpg_approvedby?: object;
+  _cpg_approvedby_value?: string;
   cpg_cpgapprover?: object;
   _cpg_cpgapprover_value?: string;
   cpg_specialty?: object;

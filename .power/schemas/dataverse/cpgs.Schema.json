@@ -10,6 +10,38 @@
       "x-ms-dataverse-primary-id": "cpg_cpgid",
       "x-ms-dataverse-primary-name": "cpg_cpgname",
       "properties": {
+        "cpg_approvaldate": {
+          "type": "string",
+          "title": "Approval Date",
+          "x-ms-dataverse-attribute": "cpg_approvaldate",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "cpg_ApprovalDate"
+        },
+        "cpg_approvedby": {
+          "type": "string",
+          "title": "Approved By",
+          "x-ms-dataverse-attribute": "cpg_approvedby",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "cpg_ApprovedBy"
+        },
+        "cpg_approvedbyname": {
+          "type": "string",
+          "title": "cpg_approvedbyname",
+          "x-ms-dataverse-attribute": "cpg_approvedbyname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_ApprovedByName",
+          "x-ms-read-only": true,
+          "maxLength": 200
+        },
+        "cpg_approvedbyyominame": {
+          "type": "string",
+          "title": "cpg_approvedbyyominame",
+          "x-ms-dataverse-attribute": "cpg_approvedbyyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_ApprovedByYomiName",
+          "x-ms-read-only": true,
+          "maxLength": 200
+        },
         "cpg_cpgapprover": {
           "type": "string",
           "title": "CPG Approver",
@@ -276,6 +308,14 @@
           "x-ms-dataverse-type": "VirtualType",
           "x-ms-schema-name": "cpg_regionName",
           "x-ms-read-only": true
+        },
+        "cpg_rejectionjustification": {
+          "type": "string",
+          "title": "Rejection Justification",
+          "x-ms-dataverse-attribute": "cpg_rejectionjustification",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_RejectionJustification",
+          "maxLength": 2000
         },
         "cpg_specialty": {
           "type": "string",

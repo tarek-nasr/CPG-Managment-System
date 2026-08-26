@@ -8,7 +8,7 @@ export interface PickerOption {
 }
 
 interface MultiSelectPickerProps {
-  label: string;
+  label?: string;
   options: PickerOption[];
   selectedIds: string[];
   onChange: (ids: string[]) => void;
@@ -39,7 +39,7 @@ export function MultiSelectPicker({ label, options, selectedIds, onChange, confi
 
   return (
     <div className="form-field">
-      <label className="field-lbl">{label}</label>
+      {label && <label className="field-lbl">{label}</label>}
       <div className="chip-multiselect">
         {selected.length > 0 && (
           <div className="chip-list">

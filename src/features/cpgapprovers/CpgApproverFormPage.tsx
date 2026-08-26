@@ -160,7 +160,7 @@ export function CpgApproverFormPage() {
           />
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 18 }}>
+        <div className="page-form-footer">
           <button className="btn btn-outline" disabled={saving} onClick={() => navigate('/cpg-approvers')}>Cancel</button>
           <button className="btn btn-primary" disabled={saving} onClick={save}>
             <ButtonContent loading={saving}>{isEdit ? 'Save Changes' : 'Create Approver'}</ButtonContent>
