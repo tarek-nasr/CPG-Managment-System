@@ -274,7 +274,7 @@ export function CpgFormPage() {
     return <div className="loading-row"><Spinner inline /> Loading CPG…</div>;
   }
 
-  const isLocked = isEdit && (form.cpgStatus === CPG_STATUS_IN_APPROVAL || form.cpgStatus === CPG_STATUS_APPROVED);
+  const isLocked = isEdit && form.cpgStatus === CPG_STATUS_APPROVED;
 
   return (
     <>

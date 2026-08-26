@@ -84,6 +84,10 @@ export function DashboardPage() {
   const [approvalFrom, setApprovalFrom] = useState('');
   const [approvalTo, setApprovalTo] = useState('');
   const requestSeq = useRef(0);
+  // Set right before a filter reset/apply that already triggers its own immediate loadCpgs(),
+  // so the debounced auto-load effect below (which also watches these same filter fields)
+  // skips its redundant follow-up fetch instead of double-loading.
+  const skipNextAutoLoad = useRef(false);
 
   const statusOptions = Object.entries(Cpg_cpgsModel.Cpg_cpgscpg_cpgstatus).map(([code, label]) => ({ id: code, label }));
 
@@ -144,12 +148,14 @@ export function DashboardPage() {
   }
 
   useEffect(() => {
+    if (skipNextAutoLoad.current) { skipNextAutoLoad.current = false; return; }
     const timer = setTimeout(() => loadCpgs(), 300);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [specialty, status, from, to, approvedBy, approvalFrom, approvalTo]);
 
   function resetFilters() {
+    skipNextAutoLoad.current = true;
     setSearch(''); setSpecialty([]); setStatus([]); setFrom(''); setTo('');
     setApprovedBy([]); setApprovalFrom(''); setApprovalTo('');
     loadCpgs({ search: '', specialty: [], status: [], from: '', to: '', approvedBy: [], approvalFrom: '', approvalTo: '' });
@@ -223,6 +229,15 @@ export function DashboardPage() {
             />
           </div>
           <div className="filter-field">
+            <label>Approved By</label>
+            <MultiSelectPicker
+              options={approvers}
+              selectedIds={approvedBy}
+              onChange={setApprovedBy}
+              placeholder="All approvers…"
+            />
+          </div>
+          <div className="filter-field">
             <label>Created From</label>
             <input
               type="date"
@@ -247,15 +262,6 @@ export function DashboardPage() {
               disabled={!from}
               placeholder={!from ? 'Select Created From first' : undefined}
               onChange={e => setTo(e.target.value)}
-            />
-          </div>
-          <div className="filter-field">
-            <label>Approved By</label>
-            <MultiSelectPicker
-              options={approvers}
-              selectedIds={approvedBy}
-              onChange={setApprovedBy}
-              placeholder="All approvers…"
             />
           </div>
           <div className="filter-field">
@@ -286,7 +292,7 @@ export function DashboardPage() {
             />
           </div>
           <div className="filter-actions">
-            <button className="btn btn-primary btn-filter" disabled={cpgsLoading} onClick={() => loadCpgs()}><ButtonContent loading={cpgsLoading}><IconSearch /> Apply</ButtonContent></button>
+            <button className="btn btn-primary btn-filter" disabled={cpgsLoading} onClick={() => loadCpgs()}><ButtonContent loading={cpgsLoading} icon={<IconSearch />}>Apply</ButtonContent></button>
             <button className="btn btn-outline btn-filter" disabled={cpgsLoading} onClick={resetFilters}><IconRefresh /> Reset</button>
           </div>
         </div>

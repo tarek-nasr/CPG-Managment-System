@@ -52,6 +52,10 @@ export function CpgListPage() {
   // holds the skipToken needed to fetch each page: skipTokens[i] fetches page i+1.
   const skipTokensRef = useRef<(string | undefined)[]>([undefined]);
   const requestSeq = useRef(0);
+  // Set right before a filter reset/apply that already triggers its own immediate load(),
+  // so the debounced auto-load effect below (which also watches these same filter fields)
+  // skips its redundant follow-up fetch instead of double-loading.
+  const skipNextAutoLoad = useRef(false);
 
   useEffect(() => {
     Crd04_specialtiesesService.getAll({ select: ['crd04_specialtiesid', 'crd04_title'] }).then(res => {
@@ -153,6 +157,7 @@ export function CpgListPage() {
   }
 
   useEffect(() => {
+    if (skipNextAutoLoad.current) { skipNextAutoLoad.current = false; return; }
     const timer = setTimeout(() => { skipTokensRef.current = [undefined]; setPage(1); load({ page: 1 }); }, 300);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -165,6 +170,7 @@ export function CpgListPage() {
   }
 
   function resetFilters() {
+    skipNextAutoLoad.current = true;
     setSearch(''); setSpecialty(''); setStatus(''); setFrom(''); setTo('');
     setApprovedBy(''); setApprovalFrom(''); setApprovalTo(''); setPage(1);
     skipTokensRef.current = [undefined];
@@ -211,6 +217,15 @@ export function CpgListPage() {
             </select>
           </div>
           <div className="filter-field">
+            <label>Approved By</label>
+            <SearchableSelect
+              options={approvers}
+              value={approvedBy || undefined}
+              onChange={id => setApprovedBy(id ?? '')}
+              placeholder="All approvers…"
+            />
+          </div>
+          <div className="filter-field">
             <label>Created From</label>
             <input
               type="date"
@@ -235,15 +250,6 @@ export function CpgListPage() {
               disabled={!from}
               placeholder={!from ? 'Select Created From first' : undefined}
               onChange={e => setTo(e.target.value)}
-            />
-          </div>
-          <div className="filter-field">
-            <label>Approved By</label>
-            <SearchableSelect
-              options={approvers}
-              value={approvedBy || undefined}
-              onChange={id => setApprovedBy(id ?? '')}
-              placeholder="All approvers…"
             />
           </div>
           <div className="filter-field">
@@ -274,7 +280,7 @@ export function CpgListPage() {
             />
           </div>
           <div className="filter-actions">
-            <button className="btn btn-primary btn-filter" disabled={loading} onClick={applySearch}><ButtonContent loading={loading}><IconSearch /> Apply</ButtonContent></button>
+            <button className="btn btn-primary btn-filter" disabled={loading} onClick={applySearch}><ButtonContent loading={loading} icon={<IconSearch />}>Apply</ButtonContent></button>
             <button className="btn btn-outline btn-filter" disabled={loading} onClick={resetFilters}><IconRefresh /> Reset</button>
           </div>
         </div>

@@ -9,7 +9,7 @@ import {
   Cpg_icd10diagnosisesService, Cpg_coesService, Opd_servicesService, Opd_ksaservicesesService,
   SystemusersService, BusinessunitsService,
 } from '../../generated';
-import { REGION_EGY, REGION_KSA } from '../cpgs/cpgFormTypes';
+import { REGION_EGY, REGION_KSA, REQUEST_STATUS_PENDING } from '../cpgs/cpgFormTypes';
 import { cpgRequestEgyServices, cpgRequestKsaServices, cpgRequestIcd10Links, cpgRequestCoeLinks } from '../../lib/junctionService';
 import { useToast } from '../../lib/toast';
 import type { CpgRequestFormState } from './cpgRequestFormTypes';
@@ -155,7 +155,7 @@ export function CpgRequestFormModal({ initial, onClose, onSaved }: Props) {
         const res = await Cpg_cpgrequestsService.update(requestId, payload as never);
         if (!res.success) throw new Error(res.error?.message ?? 'Failed to update request');
       } else {
-        const res = await Cpg_cpgrequestsService.create(payload as never);
+        const res = await Cpg_cpgrequestsService.create({ ...payload, cpg_requeststatus: REQUEST_STATUS_PENDING } as never);
         if (!res.success || !res.data) throw new Error(res.error?.message ?? 'Failed to create request');
         requestId = res.data.cpg_cpgrequestid;
       }

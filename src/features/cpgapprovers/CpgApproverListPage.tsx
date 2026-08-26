@@ -134,7 +134,7 @@ export function CpgApproverListPage() {
             </div>
           </div>
           <div className="filter-actions">
-            <button className="btn btn-primary btn-filter" disabled={loading} onClick={() => load()}><ButtonContent loading={loading}><IconSearch /> Refresh</ButtonContent></button>
+            <button className="btn btn-primary btn-filter" disabled={loading} onClick={() => load()}><ButtonContent loading={loading} icon={<IconSearch />}>Refresh</ButtonContent></button>
             <button className="btn btn-outline btn-filter" disabled={loading} onClick={() => handleSearchChange('')}><IconRefresh /> Reset</button>
           </div>
         </div>

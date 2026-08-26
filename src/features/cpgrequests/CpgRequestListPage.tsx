@@ -46,6 +46,10 @@ export function CpgRequestListPage() {
   // holds the skipToken needed to fetch each page: skipTokens[i] fetches page i+1.
   const skipTokensRef = useRef<(string | undefined)[]>([undefined]);
   const requestSeq = useRef(0);
+  // Set right before a filter reset/apply that already triggers its own immediate load(),
+  // so the debounced auto-load effect below (which also watches these same filter fields)
+  // skips its redundant follow-up fetch instead of double-loading.
+  const skipNextAutoLoad = useRef(false);
 
   const [formState, setFormState] = useState<CpgRequestFormState | null>(null);
   const [reviewId, setReviewId] = useState<string | null>(null);
@@ -114,6 +118,7 @@ export function CpgRequestListPage() {
   }
 
   useEffect(() => {
+    if (skipNextAutoLoad.current) { skipNextAutoLoad.current = false; return; }
     const timer = setTimeout(() => { skipTokensRef.current = [undefined]; setPage(1); load({ page: 1 }); }, 300);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -138,6 +143,7 @@ export function CpgRequestListPage() {
   }
 
   function resetFilters() {
+    skipNextAutoLoad.current = true;
     setSearch(''); setSpecialty(''); setStatus(''); setDoctorLevel(''); setFrom(''); setTo(''); setPage(1);
     skipTokensRef.current = [undefined];
     load({ search: '', specialty: '', status: '', doctorLevel: '', from: '', to: '', page: 1 });
@@ -240,7 +246,7 @@ export function CpgRequestListPage() {
             />
           </div>
           <div className="filter-actions">
-            <button className="btn btn-primary btn-filter" disabled={loading} onClick={applySearch}><ButtonContent loading={loading}><IconSearch /> Apply</ButtonContent></button>
+            <button className="btn btn-primary btn-filter" disabled={loading} onClick={applySearch}><ButtonContent loading={loading} icon={<IconSearch />}>Apply</ButtonContent></button>
             <button className="btn btn-outline btn-filter" disabled={loading} onClick={resetFilters}><IconRefresh /> Reset</button>
           </div>
         </div>

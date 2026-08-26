@@ -17,15 +17,16 @@ export function Spinner({ size = 14, inline }: SpinnerProps) {
 
 interface ButtonSpinnerProps {
   loading?: boolean;
+  /** Leading icon shown when not loading — swapped for the spinner (not stacked alongside it) while loading, so the button's width doesn't jump. */
+  icon?: ReactNode;
   children: ReactNode;
 }
 
 /** Wraps button label text, swapping in a spinner while `loading` is true. */
-export function ButtonContent({ loading, children }: ButtonSpinnerProps) {
-  if (!loading) return <>{children}</>;
+export function ButtonContent({ loading, icon, children }: ButtonSpinnerProps) {
   return (
     <>
-      <Spinner size={12} inline />
+      {loading ? <Spinner size={12} inline /> : icon}
       {children}
     </>
   );

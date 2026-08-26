@@ -11,7 +11,7 @@ import type { Cpg_cpgrequests } from '../../generated/models/Cpg_cpgrequestsMode
 import { useToast } from '../../lib/toast';
 import { formatDate } from '../../lib/dataverseHelpers';
 import { pickLabel } from '../../lib/optionLabels';
-import { REGION_EGY, REGION_KSA } from '../cpgs/cpgFormTypes';
+import { REGION_EGY, REGION_KSA, REQUEST_STATUS_PENDING } from '../cpgs/cpgFormTypes';
 import { cpgRequestEgyServices, cpgRequestKsaServices, cpgRequestIcd10Links, cpgRequestCoeLinks } from '../../lib/junctionService';
 
 interface Props {
@@ -58,7 +58,7 @@ export function CpgRequestReviewModal({ requestId, onClose, onChanged }: Props) 
       const data = res.data;
       setRequest(data);
       setComment(data.cpg_clinicalgovernancecomment ?? '');
-      setStatus(data.cpg_requeststatus);
+      setStatus(data.cpg_requeststatus ?? REQUEST_STATUS_PENDING);
 
       const suggestedRelation = data.cpg_region === REGION_EGY ? cpgRequestEgyServices : data.cpg_region === REGION_KSA ? cpgRequestKsaServices : undefined;
 
