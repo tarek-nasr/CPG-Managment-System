@@ -32,6 +32,11 @@ export function SelectApproverModal({ cpgRegion, cpgSpecialty, onClose, onConfir
   const [delegateUserId, setDelegateUserId] = useState<string | undefined>(undefined);
   const [specialtyId, setSpecialtyId] = useState<string | undefined>(undefined);
   const [userOptions, setUserOptions] = useState<PickerOption[]>([]);
+  // Persists id -> name for every user we've ever seen, independent of whatever the current
+  // search results happen to contain. Approver Name and Delegate share `userOptions`, which gets
+  // replaced wholesale by each field's search — without this, selecting one field's user then
+  // searching the other clears the first field's displayed label.
+  const [userNameById, setUserNameById] = useState<Record<string, string>>({});
   const [specialtyOptions, setSpecialtyOptions] = useState<PickerOption[]>([]);
   const userSearchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -62,6 +67,7 @@ export function SelectApproverModal({ cpgRegion, cpgSpecialty, onClose, onConfir
       const userList = (usersRes.data ?? []).filter(u => u.fullname);
       const userMap = new Map(userList.map(u => [u.systemuserid, u.fullname!]));
       setUserOptions(userList.map(u => ({ id: u.systemuserid, label: u.fullname! })));
+      setUserNameById(prev => ({ ...prev, ...Object.fromEntries(userMap) }));
 
       const approvers = approversRes.data ?? [];
       const missingUserIds = [...new Set(approvers.flatMap(a => [a._cpg_approvername_value, a._cpg_delegate_value]))]
@@ -70,15 +76,17 @@ export function SelectApproverModal({ cpgRegion, cpgSpecialty, onClose, onConfir
         const filter = missingUserIds.map(id => `systemuserid eq ${id}`).join(' or ');
         const res = await SystemusersService.getAll({ select: ['systemuserid', 'fullname'], filter });
         for (const u of res.data ?? []) if (u.fullname) userMap.set(u.systemuserid, u.fullname);
+        setUserNameById(prev => ({ ...prev, ...Object.fromEntries(userMap) }));
       }
 
       setApproverOptions(approvers.map(a => {
         const regionName = pickLabel(Cpg_cpgapproversModel.Cpg_cpgapproverscpg_region, a.cpg_region);
         const approverName = a._cpg_approvername_value ? userMap.get(a._cpg_approvername_value) : undefined;
+        const specialtyName = a._cpg_specialty_value ? specialtyMap.get(a._cpg_specialty_value) : undefined;
         return {
           id: a.cpg_cpgapproverid,
           label: a.cpg_name,
-          sublabel: [regionName, approverName].filter(Boolean).join(' · '),
+          sublabel: [approverName, specialtyName, regionName].filter(Boolean).join(' · '),
         };
       }));
       setApproverDetails(Object.fromEntries(approvers.map(a => [a.cpg_cpgapproverid, {
@@ -109,8 +117,11 @@ export function SelectApproverModal({ cpgRegion, cpgSpecialty, onClose, onConfir
         select: ['systemuserid', 'fullname'],
         filter: `isdisabled eq false and contains(fullname,'${escaped}')`,
         top: 50,
-      }).then(res => setUserOptions((res.data ?? []).filter(u => u.fullname).map(u => ({ id: u.systemuserid, label: u.fullname! }))))
-        .catch(err => console.error('User search failed', err));
+      }).then(res => {
+        const found = (res.data ?? []).filter(u => u.fullname);
+        setUserOptions(found.map(u => ({ id: u.systemuserid, label: u.fullname! })));
+        setUserNameById(prev => ({ ...prev, ...Object.fromEntries(found.map(u => [u.systemuserid, u.fullname!])) }));
+      }).catch(err => console.error('User search failed', err));
     }, 300);
   }
 
@@ -217,6 +228,7 @@ export function SelectApproverModal({ cpgRegion, cpgSpecialty, onClose, onConfir
                   onChange={setApproverUserId}
                   onQueryChange={searchUsers}
                   placeholder="Search users…"
+                  selectedLabelOverride={approverUserId ? userNameById[approverUserId] : undefined}
                   required
                 />
                 <SearchableSelect
@@ -226,6 +238,7 @@ export function SelectApproverModal({ cpgRegion, cpgSpecialty, onClose, onConfir
                   onChange={setDelegateUserId}
                   onQueryChange={searchUsers}
                   placeholder="Search users…"
+                  selectedLabelOverride={delegateUserId ? userNameById[delegateUserId] : undefined}
                 />
                 <SearchableSelect
                   label="Specialty"

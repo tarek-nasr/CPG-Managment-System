@@ -10,6 +10,15 @@
       "x-ms-dataverse-primary-id": "cpg_cpgapproverid",
       "x-ms-dataverse-primary-name": "cpg_name",
       "properties": {
+        "cpg_approveremail": {
+          "type": "string",
+          "title": "Approver Email",
+          "x-ms-dataverse-attribute": "cpg_approveremail",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_ApproverEmail",
+          "x-ms-read-only": true,
+          "maxLength": 4000
+        },
         "cpg_approvername": {
           "type": "string",
           "title": "Approver Name",
@@ -51,6 +60,15 @@
           "x-ms-dataverse-attribute": "cpg_delegate",
           "x-ms-dataverse-type": "LookupType",
           "x-ms-schema-name": "cpg_Delegate"
+        },
+        "cpg_delegateemail": {
+          "type": "string",
+          "title": "Delegate Email",
+          "x-ms-dataverse-attribute": "cpg_delegateemail",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_DelegateEmail",
+          "x-ms-read-only": true,
+          "maxLength": 4000
         },
         "cpg_delegatename": {
           "type": "string",

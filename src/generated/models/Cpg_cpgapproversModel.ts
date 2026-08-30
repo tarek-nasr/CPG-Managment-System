@@ -36,8 +36,10 @@ export interface Cpg_cpgapproversBase {
 }
 
 export interface Cpg_cpgapprovers extends Cpg_cpgapproversBase {
+  cpg_approveremail?: string;
   cpg_approvernamename?: string;
   cpg_approvernameyominame?: string;
+  cpg_delegateemail?: string;
   cpg_delegatename?: string;
   cpg_delegateyominame?: string;
   cpg_regionname?: string;
