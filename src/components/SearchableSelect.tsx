@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { PickerOption } from './MultiSelectPicker';
+
+const DROPDOWN_MAX_HEIGHT = 220;
 
 interface SearchableSelectProps {
   label?: string;
@@ -20,7 +22,9 @@ interface SearchableSelectProps {
 export function SearchableSelect({ label, options, value, onChange, placeholder, disabled, required, onQueryChange, selectedLabelOverride }: SearchableSelectProps) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
+  const [openUpward, setOpenUpward] = useState(false);
   const [detailsFor, setDetailsFor] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const selectedLabel = useMemo(() => options.find(o => o.id === value)?.label ?? selectedLabelOverride ?? '', [options, value, selectedLabelOverride]);
   const filtered = useMemo(() => {
@@ -34,16 +38,29 @@ export function SearchableSelect({ label, options, value, onChange, placeholder,
       {label && <label className="field-lbl">{label}{required && ' *'}</label>}
       <div className="select-wrap">
         <input
+          ref={inputRef}
           className="field-input"
           disabled={disabled}
           placeholder={placeholder ?? 'Search…'}
           value={open ? query : selectedLabel}
-          onFocus={() => { setQuery(''); setOpen(true); }}
+          onFocus={() => {
+            setQuery('');
+            const spaceBelow = inputRef.current ? window.innerHeight - inputRef.current.getBoundingClientRect().bottom : Infinity;
+            setOpenUpward(spaceBelow < DROPDOWN_MAX_HEIGHT + 16);
+            setOpen(true);
+          }}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
           onChange={(e) => { setQuery(e.target.value); onQueryChange?.(e.target.value); }}
         />
         {open && !disabled && (
-          <div className="chip-options" style={{ position: 'absolute', background: '#fff', width: '100%', zIndex: 5, border: '1px solid var(--border)', borderRadius: 'var(--r-md)', boxShadow: 'var(--shadow-md)' }}>
+          <div
+            className="chip-options"
+            style={{
+              position: 'absolute', background: '#fff', width: '100%', zIndex: 60,
+              border: '1px solid var(--border)', borderRadius: 'var(--r-md)', boxShadow: 'var(--shadow-md)',
+              ...(openUpward ? { bottom: 'calc(100% + 4px)', top: 'auto' } : {}),
+            }}
+          >
             {value && (
               <div className="chip-option" style={{ color: 'var(--danger)' }} onMouseDown={() => { onChange(undefined); setQuery(''); }}>Clear selection</div>
             )}

@@ -319,7 +319,8 @@ input, select, textarea { font-family: var(--body); }
 /* ===== Modal / Drawer ===== */
 .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.35); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 500; padding: 20px; }
 .modal-box { background: #fff; border-radius: var(--r-xl); width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.2); animation: modalIn .25s cubic-bezier(0.22,1,0.36,1); }
-.modal-box.wide { max-width: 920px; }
+.modal-box.wide { max-width: 920px; min-height: 480px; display: flex; flex-direction: column; }
+.modal-box.wide .modal-body { flex: 1; }
 @keyframes modalIn { from{transform:scale(.96);opacity:0} to{transform:scale(1);opacity:1} }
 .modal-hdr { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); background: var(--grad-card); position: sticky; top: 0; z-index: 2; }
 .modal-title { font-size: 15px; font-weight: 800; color: var(--brand-black); }

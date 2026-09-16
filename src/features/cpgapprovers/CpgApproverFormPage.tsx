@@ -21,11 +21,13 @@ export function CpgApproverFormPage() {
   const [delegateUserId, setDelegateUserId] = useState<string | undefined>(undefined);
   const [specialtyId, setSpecialtyId] = useState<string | undefined>(undefined);
 
-  const [userOptions, setUserOptions] = useState<PickerOption[]>([]);
+  const [approverOptions, setApproverOptions] = useState<PickerOption[]>([]);
+  const [delegateOptions, setDelegateOptions] = useState<PickerOption[]>([]);
   const [specialtyOptions, setSpecialtyOptions] = useState<PickerOption[]>([]);
   const [selectedApproverLabel, setSelectedApproverLabel] = useState<string | undefined>(undefined);
   const [selectedDelegateLabel, setSelectedDelegateLabel] = useState<string | undefined>(undefined);
-  const userSearchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const approverSearchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const delegateSearchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     Promise.all([
@@ -36,7 +38,11 @@ export function CpgApproverFormPage() {
       })
         .then(res => setSpecialtyOptions((res.data ?? []).map(s => ({ id: s.crd04_specialtiesid, label: s.crd04_title })))),
       SystemusersService.getAll({ select: ['systemuserid', 'fullname'], filter: 'isdisabled eq false', top: 300 })
-        .then(res => setUserOptions((res.data ?? []).filter(u => u.fullname).map(u => ({ id: u.systemuserid, label: u.fullname! })))),
+        .then(res => {
+          const opts = (res.data ?? []).filter(u => u.fullname).map(u => ({ id: u.systemuserid, label: u.fullname! }));
+          setApproverOptions(opts);
+          setDelegateOptions(opts);
+        }),
     ]);
   }, []);
 
@@ -68,17 +74,17 @@ export function CpgApproverFormPage() {
     return () => { cancelled = true; };
   }, [id]);
 
-  function searchUsers(query: string) {
-    if (userSearchTimer.current) clearTimeout(userSearchTimer.current);
+  function searchUsers(query: string, timerRef: React.MutableRefObject<ReturnType<typeof setTimeout> | undefined>, setOptions: (opts: PickerOption[]) => void) {
+    if (timerRef.current) clearTimeout(timerRef.current);
     const q = query.trim();
     if (!q) return;
-    userSearchTimer.current = setTimeout(() => {
+    timerRef.current = setTimeout(() => {
       const escaped = q.replace(/'/g, "''");
       SystemusersService.getAll({
         select: ['systemuserid', 'fullname'],
         filter: `isdisabled eq false and contains(fullname,'${escaped}')`,
         top: 50,
-      }).then(res => setUserOptions((res.data ?? []).filter(u => u.fullname).map(u => ({ id: u.systemuserid, label: u.fullname! }))))
+      }).then(res => setOptions((res.data ?? []).filter(u => u.fullname).map(u => ({ id: u.systemuserid, label: u.fullname! }))))
         .catch(err => console.error('User search failed', err));
     }, 300);
   }
@@ -128,20 +134,20 @@ export function CpgApproverFormPage() {
         <div className="form-grid-2">
           <SearchableSelect
             label="Approver Name"
-            options={userOptions}
+            options={approverOptions}
             value={approverUserId}
             onChange={setApproverUserId}
-            onQueryChange={searchUsers}
+            onQueryChange={(q) => searchUsers(q, approverSearchTimer, setApproverOptions)}
             selectedLabelOverride={selectedApproverLabel}
             placeholder="Search users…"
             required
           />
           <SearchableSelect
             label="Delegate"
-            options={userOptions}
+            options={delegateOptions}
             value={delegateUserId}
             onChange={setDelegateUserId}
-            onQueryChange={searchUsers}
+            onQueryChange={(q) => searchUsers(q, delegateSearchTimer, setDelegateOptions)}
             selectedLabelOverride={selectedDelegateLabel}
             placeholder="Search users…"
           />

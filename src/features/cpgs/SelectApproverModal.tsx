@@ -31,14 +31,14 @@ export function SelectApproverModal({ cpgRegion, cpgSpecialty, onClose, onConfir
   const [approverUserId, setApproverUserId] = useState<string | undefined>(undefined);
   const [delegateUserId, setDelegateUserId] = useState<string | undefined>(undefined);
   const [specialtyId, setSpecialtyId] = useState<string | undefined>(undefined);
-  const [userOptions, setUserOptions] = useState<PickerOption[]>([]);
+  const [approverUserOptions, setApproverUserOptions] = useState<PickerOption[]>([]);
+  const [delegateUserOptions, setDelegateUserOptions] = useState<PickerOption[]>([]);
   // Persists id -> name for every user we've ever seen, independent of whatever the current
-  // search results happen to contain. Approver Name and Delegate share `userOptions`, which gets
-  // replaced wholesale by each field's search — without this, selecting one field's user then
-  // searching the other clears the first field's displayed label.
+  // search results happen to contain, so a stale id (e.g. loaded before a rename) still resolves.
   const [userNameById, setUserNameById] = useState<Record<string, string>>({});
   const [specialtyOptions, setSpecialtyOptions] = useState<PickerOption[]>([]);
-  const userSearchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const approverSearchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const delegateSearchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     setLoadingReference(true);
@@ -66,7 +66,9 @@ export function SelectApproverModal({ cpgRegion, cpgSpecialty, onClose, onConfir
 
       const userList = (usersRes.data ?? []).filter(u => u.fullname);
       const userMap = new Map(userList.map(u => [u.systemuserid, u.fullname!]));
-      setUserOptions(userList.map(u => ({ id: u.systemuserid, label: u.fullname! })));
+      const userOpts = userList.map(u => ({ id: u.systemuserid, label: u.fullname! }));
+      setApproverUserOptions(userOpts);
+      setDelegateUserOptions(userOpts);
       setUserNameById(prev => ({ ...prev, ...Object.fromEntries(userMap) }));
 
       const approvers = approversRes.data ?? [];
@@ -107,11 +109,11 @@ export function SelectApproverModal({ cpgRegion, cpgSpecialty, onClose, onConfir
       .finally(() => setLoadingReference(false));
   }, []);
 
-  function searchUsers(query: string) {
-    if (userSearchTimer.current) clearTimeout(userSearchTimer.current);
+  function searchUsers(query: string, timerRef: React.MutableRefObject<ReturnType<typeof setTimeout> | undefined>, setOptions: (opts: PickerOption[]) => void) {
+    if (timerRef.current) clearTimeout(timerRef.current);
     const q = query.trim();
     if (!q) return;
-    userSearchTimer.current = setTimeout(() => {
+    timerRef.current = setTimeout(() => {
       const escaped = q.replace(/'/g, "''");
       SystemusersService.getAll({
         select: ['systemuserid', 'fullname'],
@@ -119,7 +121,7 @@ export function SelectApproverModal({ cpgRegion, cpgSpecialty, onClose, onConfir
         top: 50,
       }).then(res => {
         const found = (res.data ?? []).filter(u => u.fullname);
-        setUserOptions(found.map(u => ({ id: u.systemuserid, label: u.fullname! })));
+        setOptions(found.map(u => ({ id: u.systemuserid, label: u.fullname! })));
         setUserNameById(prev => ({ ...prev, ...Object.fromEntries(found.map(u => [u.systemuserid, u.fullname!])) }));
       }).catch(err => console.error('User search failed', err));
     }, 300);
@@ -223,20 +225,20 @@ export function SelectApproverModal({ cpgRegion, cpgSpecialty, onClose, onConfir
               <div className="form-grid-2">
                 <SearchableSelect
                   label="Approver Name"
-                  options={userOptions}
+                  options={approverUserOptions}
                   value={approverUserId}
                   onChange={setApproverUserId}
-                  onQueryChange={searchUsers}
+                  onQueryChange={(q) => searchUsers(q, approverSearchTimer, setApproverUserOptions)}
                   placeholder="Search users…"
                   selectedLabelOverride={approverUserId ? userNameById[approverUserId] : undefined}
                   required
                 />
                 <SearchableSelect
                   label="Delegate"
-                  options={userOptions}
+                  options={delegateUserOptions}
                   value={delegateUserId}
                   onChange={setDelegateUserId}
-                  onQueryChange={searchUsers}
+                  onQueryChange={(q) => searchUsers(q, delegateSearchTimer, setDelegateUserOptions)}
                   placeholder="Search users…"
                   selectedLabelOverride={delegateUserId ? userNameById[delegateUserId] : undefined}
                 />
