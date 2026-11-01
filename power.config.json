@@ -98,19 +98,9 @@
           "logicalName": "cpg_cpg_ceo",
           "isHidden": false
         },
-        "cpgrequest_ksaservices": {
-          "entitySetName": "cpg_cpgrequest_ksaserviceses",
-          "logicalName": "cpg_cpgrequest_ksaservices",
-          "isHidden": false
-        },
         "cpgrequest_icd_10diagnoses": {
           "entitySetName": "cpg_cpgrequest_icd10diagnosises",
           "logicalName": "cpg_cpgrequest_icd10diagnosis",
-          "isHidden": false
-        },
-        "cpgrequest_egy_services": {
-          "entitySetName": "cpg_cpgrequest_egyservices",
-          "logicalName": "cpg_cpgrequest_egyservice",
           "isHidden": false
         },
         "coe_cpgrequests": {

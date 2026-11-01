@@ -53,7 +53,7 @@ export function BasicInfoSection({ value, onChange }: Props) {
         <PicklistSelect label="Region" required options={Cpg_cpgsModel.Cpg_cpgscpg_region} value={value.region} onChange={region => onChange({ region })} />
         <div className="form-field">
           <label className="field-lbl">CPG Name *</label>
-          <input className="field-input" value={value.cpgName} onChange={e => onChange({ cpgName: e.target.value })} placeholder="e.g. Type 2 Diabetes Management" />
+          <input className="field-input" value={value.cpgName} onChange={e => onChange({ cpgName: e.target.value })} />
         </div>
         <PicklistSelect label="Diagnosis Type" options={Cpg_cpgsModel.Cpg_cpgscpg_diagnosistype} value={value.diagnosisType} onChange={diagnosisType => onChange({ diagnosisType })} />
         <PicklistSelect label="Objective Type" options={Cpg_cpgsModel.Cpg_cpgscpg_objectivetype} value={value.objectiveType} onChange={objectiveType => onChange({ objectiveType })} />

@@ -3596,24 +3596,10 @@ export const dataSourcesInfo = {
     "dataSourceType": "Dataverse",
     "apis": {}
   },
-  "cpg_cpgrequest_egyservices": {
-    "tableId": "",
-    "version": "",
-    "primaryKey": "cpg_cpgrequest_egyserviceid",
-    "dataSourceType": "Dataverse",
-    "apis": {}
-  },
   "cpg_cpgrequest_icd10diagnosises": {
     "tableId": "",
     "version": "",
     "primaryKey": "cpg_cpgrequest_icd10diagnosisid",
-    "dataSourceType": "Dataverse",
-    "apis": {}
-  },
-  "cpg_cpgrequest_ksaserviceses": {
-    "tableId": "",
-    "version": "",
-    "primaryKey": "cpg_cpgrequest_ksaservicesid",
     "dataSourceType": "Dataverse",
     "apis": {}
   },

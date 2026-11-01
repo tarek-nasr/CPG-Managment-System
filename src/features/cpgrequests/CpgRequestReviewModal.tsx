@@ -5,14 +5,14 @@ import { PicklistSelect } from '../../components/PicklistSelect';
 import { Spinner, ButtonContent } from '../../components/Spinner';
 import {
   Cpg_cpgrequestsModel, Cpg_cpgrequestsService, Crd04_specialtiesesService, SystemusersService,
-  Cpg_icd10diagnosisesService, Cpg_coesService, Opd_servicesService, Opd_ksaservicesesService,
+  Cpg_icd10diagnosisesService, Cpg_coesService,
 } from '../../generated';
 import type { Cpg_cpgrequests } from '../../generated/models/Cpg_cpgrequestsModel';
 import { useToast } from '../../lib/toast';
 import { formatDate } from '../../lib/dataverseHelpers';
 import { pickLabel } from '../../lib/optionLabels';
-import { REGION_EGY, REGION_KSA, REQUEST_STATUS_PENDING } from '../cpgs/cpgFormTypes';
-import { cpgRequestEgyServices, cpgRequestKsaServices, cpgRequestIcd10Links, cpgRequestCoeLinks } from '../../lib/junctionService';
+import { REQUEST_STATUS_PENDING } from '../cpgs/cpgFormTypes';
+import { cpgRequestIcd10Links, cpgRequestCoeLinks } from '../../lib/junctionService';
 
 interface Props {
   requestId: string;
@@ -35,7 +35,6 @@ export function CpgRequestReviewModal({ requestId, onClose, onChanged }: Props) 
   const [request, setRequest] = useState<Cpg_cpgrequests | null>(null);
   const [specialtyName, setSpecialtyName] = useState<string | undefined>(undefined);
   const [physicianName, setPhysicianName] = useState<string | undefined>(undefined);
-  const [suggestedServiceNames, setSuggestedServiceNames] = useState<string[]>([]);
   const [icd10Names, setIcd10Names] = useState<string[]>([]);
   const [coeNames, setCoeNames] = useState<string[]>([]);
   const [comment, setComment] = useState('');
@@ -60,16 +59,13 @@ export function CpgRequestReviewModal({ requestId, onClose, onChanged }: Props) 
       setComment(data.cpg_clinicalgovernancecomment ?? '');
       setStatus(data.cpg_requeststatus ?? REQUEST_STATUS_PENDING);
 
-      const suggestedRelation = data.cpg_region === REGION_EGY ? cpgRequestEgyServices : data.cpg_region === REGION_KSA ? cpgRequestKsaServices : undefined;
-
-      const [specialtyRes, physicianRes, suggestedIds, icd10Ids, coeIds] = await Promise.all([
+      const [specialtyRes, physicianRes, icd10Ids, coeIds] = await Promise.all([
         data._cpg_specialty_value
           ? Crd04_specialtiesesService.get(data._cpg_specialty_value, { select: ['crd04_specialtiesid', 'crd04_title'] })
           : Promise.resolve(null),
         data._cpg_physicianname_value
           ? SystemusersService.get(data._cpg_physicianname_value, { select: ['systemuserid', 'fullname'] })
           : Promise.resolve(null),
-        suggestedRelation?.getForParent(requestId) ?? Promise.resolve([]),
         cpgRequestIcd10Links.getForParent(requestId),
         cpgRequestCoeLinks.getForParent(requestId),
       ]);
@@ -77,17 +73,11 @@ export function CpgRequestReviewModal({ requestId, onClose, onChanged }: Props) 
       setSpecialtyName(specialtyRes?.data?.crd04_title);
       setPhysicianName(physicianRes?.data?.fullname);
 
-      const [suggestedAll, icd10All, coesAll] = await Promise.all([
-        suggestedIds.length
-          ? (data.cpg_region === REGION_EGY
-            ? Opd_servicesService.getAll({ select: ['opd_serviceid', 'opd_name'] }).then(r => (r.data ?? []).map(s => ({ id: s.opd_serviceid, label: s.opd_name })))
-            : Opd_ksaservicesesService.getAll({ select: ['opd_ksaservicesid', 'opd_newcolumn', 'opd_servicename'] }).then(r => (r.data ?? []).map(s => ({ id: s.opd_ksaservicesid, label: s.opd_servicename || s.opd_newcolumn }))))
-          : Promise.resolve([]),
+      const [icd10All, coesAll] = await Promise.all([
         icd10Ids.length ? Cpg_icd10diagnosisesService.getAll({ select: ['cpg_icd10diagnosisid', 'cpg_diagnosisname'] }).then(r => r.data ?? []) : Promise.resolve([]),
         coeIds.length ? Cpg_coesService.getAll({ select: ['cpg_coeid', 'cpg_name'] }).then(r => r.data ?? []) : Promise.resolve([]),
       ]);
       if (cancelled) return;
-      setSuggestedServiceNames(suggestedAll.filter(s => suggestedIds.includes(s.id)).map(s => s.label));
       setIcd10Names(icd10All.filter(d => icd10Ids.includes(d.cpg_icd10diagnosisid)).map(d => d.cpg_diagnosisname));
       setCoeNames(coesAll.filter(c => coeIds.includes(c.cpg_coeid)).map(c => c.cpg_name));
       setLoading(false);
@@ -162,7 +152,6 @@ export function CpgRequestReviewModal({ requestId, onClose, onChanged }: Props) 
             <Field label="Created On" value={formatDate(request.createdon)} />
           </div>
           <Field label="Reason for Request" value={request.cpg_reasonforrequest} />
-          <Field label="Suggested Services / Procedures" value={suggestedServiceNames.length ? suggestedServiceNames.join(', ') : undefined} />
           <Field label="ICD-10 Code Diagnosis" value={icd10Names.length ? icd10Names.join(', ') : undefined} />
           {request.cpg_linkedtocoe && <Field label="COE Name" value={coeNames.length ? coeNames.join(', ') : undefined} />}
 

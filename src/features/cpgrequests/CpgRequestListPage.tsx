@@ -11,8 +11,7 @@ import { Pagination } from '../../components/Pagination';
 import { CpgRequestFormModal } from './CpgRequestFormModal';
 import { CpgRequestReviewModal } from './CpgRequestReviewModal';
 import { emptyCpgRequestForm, type CpgRequestFormState } from './cpgRequestFormTypes';
-import { REGION_EGY, REGION_KSA } from '../cpgs/cpgFormTypes';
-import { cpgRequestEgyServices, cpgRequestKsaServices, cpgRequestIcd10Links, cpgRequestCoeLinks } from '../../lib/junctionService';
+import { cpgRequestIcd10Links, cpgRequestCoeLinks } from '../../lib/junctionService';
 
 const STATUS_BADGE: Record<string, string> = {
   Draft: 'b-draft',
@@ -152,9 +151,7 @@ export function CpgRequestListPage() {
   async function openEdit(row: Cpg_cpgrequests) {
     setEditingRowId(row.cpg_cpgrequestid);
     try {
-      const suggestedRelation = row.cpg_region === REGION_EGY ? cpgRequestEgyServices : row.cpg_region === REGION_KSA ? cpgRequestKsaServices : undefined;
-      const [suggestedServiceIds, icd10Ids, coeIds] = await Promise.all([
-        suggestedRelation?.getForParent(row.cpg_cpgrequestid) ?? Promise.resolve([]),
+      const [icd10Ids, coeIds] = await Promise.all([
         cpgRequestIcd10Links.getForParent(row.cpg_cpgrequestid),
         cpgRequestCoeLinks.getForParent(row.cpg_cpgrequestid),
       ]);
@@ -166,7 +163,6 @@ export function CpgRequestListPage() {
         doctorLevel: row.cpg_doctorlevel,
         region: row.cpg_region,
         reasonForRequest: row.cpg_reasonforrequest,
-        suggestedServiceIds,
         icd10Ids,
         linkedToCoe: !!row.cpg_linkedtocoe,
         coeIds,

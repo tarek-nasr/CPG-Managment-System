@@ -6,11 +6,11 @@ import { MultiSelectPicker, type PickerOption } from '../../components/MultiSele
 import { Spinner, ButtonContent } from '../../components/Spinner';
 import {
   Cpg_cpgrequestsModel, Cpg_cpgrequestsService, Crd04_specialtiesesService,
-  Cpg_icd10diagnosisesService, Cpg_coesService, Opd_servicesService, Opd_ksaservicesesService,
+  Cpg_icd10diagnosisesService, Cpg_coesService,
   SystemusersService, BusinessunitsService,
 } from '../../generated';
-import { REGION_EGY, REGION_KSA, REQUEST_STATUS_PENDING } from '../cpgs/cpgFormTypes';
-import { cpgRequestEgyServices, cpgRequestKsaServices, cpgRequestIcd10Links, cpgRequestCoeLinks } from '../../lib/junctionService';
+import { REQUEST_STATUS_PENDING } from '../cpgs/cpgFormTypes';
+import { cpgRequestIcd10Links, cpgRequestCoeLinks } from '../../lib/junctionService';
 import { useToast } from '../../lib/toast';
 import type { CpgRequestFormState } from './cpgRequestFormTypes';
 
@@ -27,12 +27,9 @@ export function CpgRequestFormModal({ initial, onClose, onSaved }: Props) {
   const [specialtyOptions, setSpecialtyOptions] = useState<PickerOption[]>([]);
   const [icd10Options, setIcd10Options] = useState<PickerOption[]>([]);
   const [coeOptions, setCoeOptions] = useState<PickerOption[]>([]);
-  const [serviceOptions, setServiceOptions] = useState<PickerOption[]>([]);
   const [physicianOptions, setPhysicianOptions] = useState<PickerOption[]>([]);
   const [selectedPhysicianLabel, setSelectedPhysicianLabel] = useState<string | undefined>(undefined);
   const [loadingReference, setLoadingReference] = useState(true);
-  const [loadingServices, setLoadingServices] = useState(false);
-  const isFirstRegionRun = useRef(true);
   const physicianSearchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const businessUnitNameCache = useRef<Map<string, string>>(new Map());
@@ -116,26 +113,6 @@ export function CpgRequestFormModal({ initial, onClose, onSaved }: Props) {
       .then(res => setSelectedPhysicianLabel(res.data?.fullname));
   }, [initial.physicianId]);
 
-  useEffect(() => {
-    // Skip resetting the selection on the very first run (initial mount when editing an
-    // existing request) — only clear it when the user actually changes Region afterwards.
-    const shouldResetSelection = !isFirstRegionRun.current;
-    isFirstRegionRun.current = false;
-
-    setLoadingServices(true);
-    const request = form.region === REGION_EGY
-      ? Opd_servicesService.getAll({ select: ['opd_serviceid', 'opd_name'], top: 500 })
-        .then(res => setServiceOptions((res.data ?? []).map(s => ({ id: s.opd_serviceid, label: s.opd_name }))))
-      : form.region === REGION_KSA
-        ? Opd_ksaservicesesService.getAll({ select: ['opd_ksaservicesid', 'opd_newcolumn', 'opd_servicename'], top: 500 })
-          .then(res => setServiceOptions((res.data ?? []).map(s => ({ id: s.opd_ksaservicesid, label: s.opd_servicename || s.opd_newcolumn }))))
-        : Promise.resolve(setServiceOptions([]));
-
-    request.finally(() => setLoadingServices(false));
-    if (shouldResetSelection) patch({ suggestedServiceIds: [] });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form.region]);
-
   async function save() {
     const specialtyName = specialtyOptions.find(s => s.id === form.specialtyId)?.label ?? 'General';
     const name = form.name || `${specialtyName} CPG Request ${new Date().toLocaleDateString()}`;
@@ -160,9 +137,7 @@ export function CpgRequestFormModal({ initial, onClose, onSaved }: Props) {
         requestId = res.data.cpg_cpgrequestid;
       }
 
-      const suggestedRelation = form.region === REGION_EGY ? cpgRequestEgyServices : form.region === REGION_KSA ? cpgRequestKsaServices : undefined;
       await Promise.all([
-        suggestedRelation?.sync(requestId, form.suggestedServiceIds),
         cpgRequestIcd10Links.sync(requestId, form.icd10Ids),
         cpgRequestCoeLinks.sync(requestId, form.coeIds),
       ]);
@@ -212,15 +187,6 @@ export function CpgRequestFormModal({ initial, onClose, onSaved }: Props) {
         <label className="field-lbl">Reason for Request</label>
         <textarea className="field-input" rows={3} value={form.reasonForRequest ?? ''} onChange={e => patch({ reasonForRequest: e.target.value })} />
       </div>
-
-      <MultiSelectPicker
-        label="Suggested Services / Procedures"
-        options={serviceOptions}
-        selectedIds={form.suggestedServiceIds}
-        onChange={ids => patch({ suggestedServiceIds: ids })}
-        configured={form.region === REGION_EGY ? cpgRequestEgyServices.isConfigured : form.region === REGION_KSA ? cpgRequestKsaServices.isConfigured : true}
-        placeholder={loadingServices ? 'Loading services…' : form.region ? 'Search services…' : 'Select a Region first'}
-      />
 
       <MultiSelectPicker
         label="ICD-10 Code Diagnosis"

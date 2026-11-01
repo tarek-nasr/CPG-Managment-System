@@ -1,5 +1,5 @@
 /**
- * Wrapper around the 7 many-to-many junction tables (Stage 0 of the build plan), now that
+ * Wrapper around the 5 many-to-many junction tables (Stage 0 of the build plan), now that
  * they exist in Dataverse and have been added as code-app data sources. Each relation exposes
  * `getForParent` (read the currently linked related-record ids for a parent) and `sync`
  * (diff against the desired id list and create/delete junction rows accordingly) so the
@@ -9,8 +9,6 @@ import {
   Cpg_cpg_specialtiesesService,
   Cpg_cpg_icd10diagnosisesService,
   Cpg_cpg_ceosService,
-  Cpg_cpgrequest_egyservicesService,
-  Cpg_cpgrequest_ksaservicesesService,
   Cpg_cpgrequest_icd10diagnosisesService,
   Cpg_coe_cpgrequestsService,
 } from '../generated';
@@ -87,32 +85,6 @@ export const cpgCoeLinks = makeRelation({
     'cpg_COE@odata.bind': `/cpg_coes(${relatedId})`,
   } as never).then(() => undefined),
   remove: (rowId) => Cpg_cpg_ceosService.delete(rowId),
-});
-
-export const cpgRequestEgyServices = makeRelation({
-  async getRows(parentId) {
-    const res = await Cpg_cpgrequest_egyservicesService.getAll({ filter: `_cpg_cpgrequest_value eq ${parentId}` });
-    return (res.data ?? []).map(r => ({ id: r.cpg_cpgrequest_egyserviceid, relatedId: r._cpg_opd_service_value }));
-  },
-  create: (parentId, relatedId) => Cpg_cpgrequest_egyservicesService.create({
-    cpg_name: 'CPG Request EGY Service Link',
-    'cpg_CPGRequest@odata.bind': `/cpg_cpgrequests(${parentId})`,
-    'cpg_opd_Service@odata.bind': `/opd_services(${relatedId})`,
-  } as never).then(() => undefined),
-  remove: (rowId) => Cpg_cpgrequest_egyservicesService.delete(rowId),
-});
-
-export const cpgRequestKsaServices = makeRelation({
-  async getRows(parentId) {
-    const res = await Cpg_cpgrequest_ksaservicesesService.getAll({ filter: `_cpg_cpgrequest_value eq ${parentId}` });
-    return (res.data ?? []).map(r => ({ id: r.cpg_cpgrequest_ksaservicesid, relatedId: r._cpg_opd_ksaservices_value }));
-  },
-  create: (parentId, relatedId) => Cpg_cpgrequest_ksaservicesesService.create({
-    cpg_name: 'CPG Request KSA Service Link',
-    'cpg_CPGRequest@odata.bind': `/cpg_cpgrequests(${parentId})`,
-    'cpg_opd_KSAServices@odata.bind': `/opd_ksaserviceses(${relatedId})`,
-  } as never).then(() => undefined),
-  remove: (rowId) => Cpg_cpgrequest_ksaservicesesService.delete(rowId),
 });
 
 export const cpgRequestIcd10Links = makeRelation({

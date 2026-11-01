@@ -6,7 +6,6 @@ export interface CpgRequestFormState {
   doctorLevel?: number;
   region?: number;
   reasonForRequest?: string;
-  suggestedServiceIds: string[];
   icd10Ids: string[];
   linkedToCoe: boolean;
   coeIds: string[];
@@ -15,7 +14,6 @@ export interface CpgRequestFormState {
 export function emptyCpgRequestForm(): CpgRequestFormState {
   return {
     name: '',
-    suggestedServiceIds: [],
     icd10Ids: [],
     linkedToCoe: false,
     coeIds: [],
