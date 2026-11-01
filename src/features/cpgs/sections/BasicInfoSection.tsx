@@ -18,6 +18,7 @@ export function BasicInfoSection({ value, onChange }: Props) {
   const [subspecialties, setSubspecialties] = useState<Cpg_subspecialtieses[]>([]);
   const [icd10Options, setIcd10Options] = useState<PickerOption[]>([]);
   const [specialtyOptions, setSpecialtyOptions] = useState<PickerOption[]>([]);
+  const [taggedSpecialtyOptions, setTaggedSpecialtyOptions] = useState<PickerOption[]>([]);
 
   useEffect(() => {
     Cpg_subspecialtiesesService.getAll({ select: ['cpg_subspecialtiesid', 'cpg_name', '_cpg_specialty_value'] })
@@ -26,6 +27,14 @@ export function BasicInfoSection({ value, onChange }: Props) {
       .then(res => setIcd10Options((res.data ?? []).map(d => ({ id: d.cpg_icd10diagnosisid, label: d.cpg_diagnosisname, sublabel: d.sickleav_icd10code }))));
     Crd04_specialtiesesService.getAll({ select: ['crd04_specialtiesid', 'crd04_title'] })
       .then(res => setSpecialtyOptions((res.data ?? []).map(s => ({ id: s.crd04_specialtiesid, label: s.crd04_title }))));
+    Crd04_specialtiesesService.getAll({
+      select: ['crd04_specialtiesid', 'crd04_title'],
+      filter: "Microsoft.Dynamics.CRM.ContainValues(PropertyName='cr18c_tag',PropertyValues=['129990002'])",
+      orderBy: ['crd04_title asc'],
+    })
+      .then(res => setTaggedSpecialtyOptions((res.data ?? [])
+        .map(s => ({ id: s.crd04_specialtiesid, label: s.crd04_title }))
+        .sort((a, b) => (a.label ?? '').localeCompare(b.label ?? ''))));
   }, []);
 
   // Resolve the Specialty display name client-side (from the fetched specialties reference
@@ -39,12 +48,29 @@ export function BasicInfoSection({ value, onChange }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value.specialtyId, value.specialtyName, specialtyOptions]);
 
+  function onSpecialtyChange(id: string | undefined) {
+    const specialtyName = specialtyOptions.find(s => s.id === id)?.label;
+    // Drop the current subspecialty if it doesn't belong to the newly chosen specialty.
+    const sub = subspecialties.find(s => s.cpg_subspecialtiesid === value.subspecialtyId);
+    const keepSub = !!id && sub?._cpg_specialty_value === id;
+    onChange({ specialtyId: id, specialtyName, ...(keepSub ? {} : { subspecialtyId: undefined }) });
+  }
+
   function onSubspecialtyChange(id: string | undefined) {
     const sub = subspecialties.find(s => s.cpg_subspecialtiesid === id);
-    const specialtyId = sub?._cpg_specialty_value;
+    if (!sub?._cpg_specialty_value) {
+      onChange({ subspecialtyId: id });
+      return;
+    }
+    const specialtyId = sub._cpg_specialty_value;
     const specialtyName = specialtyOptions.find(s => s.id === specialtyId)?.label;
     onChange({ subspecialtyId: id, specialtyId, specialtyName });
   }
+
+  const subspecialtyOptions = subspecialties
+    .filter(s => !value.specialtyId || s._cpg_specialty_value === value.specialtyId)
+    .map(s => ({ id: s.cpg_subspecialtiesid, label: s.cpg_name, sublabel: specialtyOptions.find(o => o.id === s._cpg_specialty_value)?.label }))
+    .sort((a, b) => (a.label ?? '').localeCompare(b.label ?? ''));
 
   return (
     <div className="bento accent-gold">
@@ -58,15 +84,18 @@ export function BasicInfoSection({ value, onChange }: Props) {
         <PicklistSelect label="Diagnosis Type" options={Cpg_cpgsModel.Cpg_cpgscpg_diagnosistype} value={value.diagnosisType} onChange={diagnosisType => onChange({ diagnosisType })} />
         <PicklistSelect label="Objective Type" options={Cpg_cpgsModel.Cpg_cpgscpg_objectivetype} value={value.objectiveType} onChange={objectiveType => onChange({ objectiveType })} />
         <SearchableSelect
+          label="Specialty"
+          options={taggedSpecialtyOptions}
+          value={value.specialtyId}
+          selectedLabelOverride={value.specialtyName}
+          onChange={onSpecialtyChange}
+        />
+        <SearchableSelect
           label="Subspecialty"
-          options={subspecialties.map(s => ({ id: s.cpg_subspecialtiesid, label: s.cpg_name, sublabel: specialtyOptions.find(o => o.id === s._cpg_specialty_value)?.label }))}
+          options={subspecialtyOptions}
           value={value.subspecialtyId}
           onChange={onSubspecialtyChange}
         />
-        <div className="form-field">
-          <label className="field-lbl">Specialty</label>
-          <input className="field-input" disabled value={value.specialtyName ?? ''} placeholder="Derived from Subspecialty" />
-        </div>
         <div className="form-field">
           <label className="field-lbl">Duration</label>
           <input type="number" className="field-input" value={value.duration ?? ''} onChange={e => onChange({ duration: e.target.value ? Number(e.target.value) : undefined })} />
